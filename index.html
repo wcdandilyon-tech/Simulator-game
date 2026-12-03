@@ -253,6 +253,12 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
       <p class="mute" id="brainNote" style="margin:10px 0 0;font-size:15px"></p>
     </fieldset>
 
+    <fieldset>
+      <legend>Content rating</legend>
+      <div class="seg" id="smature"></div>
+      <p class="mute" id="matureNote" style="margin:10px 0 0;font-size:15px"></p>
+    </fieldset>
+
     <div class="start">
       <button class="go" type="submit">Roll for initiative</button>
       <p id="aistat">Checking for the AI Game Master…</p>
@@ -331,6 +337,12 @@ const DIFF={
 const BRAIN={fast:{tier:'quick',name:'Fast',blurb:'Answers in a few seconds. Great for quick play.'},
   smart:{tier:'default',name:'Smart',blurb:'Richer story and sharper rules. About 10 to 40 seconds a turn.'},
   genius:{tier:'complex',name:'Genius',blurb:'The deepest storytelling. Slowest, and uses more of your Claude usage.'}};
+const RATING={
+  off:{name:'Family-friendly',blurb:'Like a PG-13 movie: action and danger, but no gore, no strong swearing and nothing sexual.',
+    gm:'FAMILY-FRIENDLY (like a PG-13 film). Action, peril and spooky moments are fine, but keep violence non-graphic (no gore), use no strong profanity, and include no sexual content; any romance stays sweet and brief. Treat dark subjects with restraint.'},
+  on:{name:'Mature 18+',blurb:'For adults: graphic violence and gore, strong language, horror and dark themes. Romance is allowed between adults but stays non-explicit.',
+    gm:'MATURE (the player is an adult who opted in). Graphic violence and gore, strong profanity, horror and dark themes such as crime, addiction, cruelty and moral grey areas are allowed when they serve the story; do not soften them. Romance between adult characters is allowed, but keep anything sexual non-explicit and fade to black. Never include sexual content involving anyone under 18, and never depict sexual violence.'}
+};
 const PRESETS=[
   {n:'Dragon kingdom',world:"The kingdom of Vael is burning. A black dragon named Morthrax has made a lair in the capital's ruined cathedral, the king has fled, and bandit lords are carving up what is left. Refugees crowd the roads, and rumors say the dragon is guarding something it stole.",name:'Aldric',who:'A disgraced knight of the royal guard, stripped of rank for a crime you did not commit',abil:'Swordsmanship\nShield wall\nHorse riding\nReading old runes',goal:'Find out what the dragon is guarding, then slay it, tame it or bargain with it.'},
   {n:'Zombie outbreak',world:'Day 12 of the outbreak in Port Halden, a rainy coastal city. The infected are fast at night and slow by day. The power grid is failing, gangs hold the bridges, and a radio broadcast says the last evacuation boat leaves the harbor in three days.',name:'Sam Reyes',who:'An off-duty paramedic with a dented bicycle and a stubborn streak',abil:'First aid\nParkour\nLockpicking\nStaying calm under pressure',goal:'Reach the harbor and get on the evacuation boat within three days.'},
@@ -375,7 +387,7 @@ function renderAiStat(){
 }
 
 /* ---------- setup ---------- */
-const D={stats:{STR:15,DEX:14,CON:13,INT:12,WIS:10,CHA:8},level:1,diff:'medium',brain:'fast'};
+const D={stats:{STR:15,DEX:14,CON:13,INT:12,WIS:10,CHA:8},level:1,diff:'medium',brain:'fast',mature:false};
 $('#presets').innerHTML=PRESETS.map((p,i)=>`<button type="button" class="chip" data-act="preset" data-v="${i}">${esc(p.n)}</button>`).join('');
 $('#diffs').innerHTML=Object.entries(DIFF).map(([k,d])=>`<label class="diff${k===D.diff?' on':''}"><input type="radio" name="diff" value="${k}"${k===D.diff?' checked':''}><b>${d.name}</b><span>${esc(d.blurb)}</span></label>`).join('');
 function powerName(stats,level){
@@ -391,11 +403,13 @@ function renderSetup(){
   $('#power').textContent=powerName(D.stats,D.level);
   $('#sbrain').innerHTML=Object.entries(BRAIN).map(([k,b])=>`<button type="button" data-act="sbrain" data-v="${k}" aria-pressed="${k===D.brain}">${b.name}</button>`).join('');
   $('#brainNote').textContent=BRAIN[D.brain].blurb;
+  $('#smature').innerHTML=[['off',false],['on',true]].map(([k,v])=>`<button type="button" data-act="smature" data-v="${k}" aria-pressed="${D.mature===v}">${RATING[k].name}</button>`).join('');
+  $('#matureNote').textContent=RATING[D.mature?'on':'off'].blurb;
 }
 function renderSaves(){
   const list=Object.values(allSaves()).sort((a,b)=>(b.saved||0)-(a.saved||0));
   const box=$('#saves');box.hidden=!list.length;
-  box.innerHTML=list.length?`<h2 style="font:700 22px var(--title);margin:0">Continue a game</h2>`+list.map(g=>`<div class="save"><div><b>${esc(g.name)}</b> <span class="mute">· level ${esc(g.level)} · ${esc(DIFF[g.difficulty]?.name||'')}</span><p>${esc(g.world)}</p></div>
+  box.innerHTML=list.length?`<h2 style="font:700 22px var(--title);margin:0">Continue a game</h2>`+list.map(g=>`<div class="save"><div><b>${esc(g.name)}</b> <span class="mute">· level ${esc(g.level)} · ${esc(DIFF[g.difficulty]?.name||'')}${g.mature?' · Mature':''}</span><p>${esc(g.world)}</p></div>
     <button type="button" class="go" data-act="cont" data-v="${esc(g.id)}">Continue</button><button type="button" class="del ghost" data-act="del" data-v="${esc(g.id)}">Delete</button></div>`).join(''):'';
 }
 document.addEventListener('change',e=>{
@@ -410,7 +424,7 @@ $('#newgame').addEventListener('submit',e=>{
   S={v:1,id:'g'+Date.now().toString(36),created:Date.now(),world,
     name:$('#cname').value.trim()||'The Stranger',who:$('#who').value.trim(),
     abilities:$('#abil').value.split(/\n|,/).map(s=>s.trim()).filter(Boolean).slice(0,20),
-    difficulty:D.diff,goal:nogoal?'':$('#goal').value.trim(),brain:D.brain,level:D.level,xp:0,
+    difficulty:D.diff,mature:D.mature,goal:nogoal?'':$('#goal').value.trim(),brain:D.brain,level:D.level,xp:0,
     stats:{...D.stats},train:{},points:0,gold:0,items:[],location:'',goalPct:0,goalDone:false,dead:false,hp:1,
     log:[],mem:[],turns:[],suggestions:[],notes:[],turn:0,lastRoll:null};
   S.hp=maxHp();
@@ -480,6 +494,8 @@ Abilities and powers (chosen by the player; they really work, and higher stats m
 
 DIFFICULTY: ${d.name}. ${d.gm} Check DCs: ${d.dc[0]}-${d.dc[1]}. Damage per enemy hit: ${d.dmg} HP (more from huge threats).
 
+CONTENT RATING: ${RATING[S.mature?'on':'off'].gm}
+
 GOAL: ${S.goal?(S.goalDone?S.goal+' (ACHIEVED; the story now continues freely)':S.goal):'None. Free-roam sandbox: let the player go anywhere and do anything; offer hooks and interesting people, never force a plot.'}
 
 STORY SO FAR (one line per turn, oldest first):
@@ -530,6 +546,8 @@ const FAIL={STR:['It resists, and you lose your balance.','Your strength is not 
   WIS:['Something was there, but you missed it.','Your gut sends you the wrong way.'],
   CHA:['Your words fall flat and their eyes narrow.','They are not buying it.']};
 const CALM=['Nothing stands in your way.','It takes a moment, but it is done.','The world lets you have this one.'];
+const GRIM=['Somewhere nearby, someone screams, then stops.','The smell of blood is thick in the air.','Something wet drips from the dark above you.'];
+const HURT=['Blood runs hot down your arm','Something cracks, and it is yours','Pain tears through you'];
 const WORLD=['Somewhere close, something shifts in response.','The air feels different now. The story is moving.','You have the uneasy sense of being watched.','A new path opens up ahead of you.','Footsteps echo in the distance, coming closer.','For a moment, everything is quiet.'];
 const you=a=>a.trim().replace(/\bI'm\b/gi,"you're").replace(/^i\s+/i,'you ').replace(/\bI\b/g,'you').replace(/\bmyself\b/gi,'yourself').replace(/\bmy\b/gi,'your').replace(/\bme\b/gi,'you').replace(/\bam\b/gi,'are').replace(/[.!?]+$/,'');
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -564,7 +582,7 @@ function offlineGM(action,r1,r2,start){
       }else{
         const hurt=['STR','DEX','CON'].includes(stat)||Math.random()<.3;
         const dmg=hurt?{easy:rnd(1,3),medium:rnd(2,6),hard:rnd(4,10)}[S.difficulty]:0;
-        narr=`You try to ${a.replace(/^you\s+/i,'')}. ${pick(FAIL[stat])}${dmg?` It costs you: you take ${dmg} damage.`:''} ${pick(WORLD)}`;
+        narr=`You try to ${a.replace(/^you\s+/i,'')}. ${pick(FAIL[stat])}${dmg?(S.mature?` ${pick(HURT)}: ${dmg} damage.`:` It costs you: you take ${dmg} damage.`):''} ${pick(S.mature&&Math.random()<.5?GRIM:WORLD)}`;
         st.hp=-dmg;st.xp=rnd(0,5);
       }
       st.summary=`${cap(a)}: ${ok?'success':'failure'}.`;st.suggest=sugg;
@@ -739,6 +757,9 @@ function renderSheet(){
     <h3>Difficulty</h3>
     <div class="seg">${Object.entries(DIFF).map(([k,d])=>`<button type="button" data-act="diff" data-v="${k}" aria-pressed="${k===S.difficulty}">${d.name}</button>`).join('')}</div>
     <p class="mute" style="font-size:15px;margin:8px 0 0">${esc(DIFF[S.difficulty].blurb)}</p>
+    <h3>Content rating</h3>
+    <div class="seg">${[['off',false],['on',true]].map(([k,v])=>`<button type="button" data-act="mature" data-v="${k}" aria-pressed="${!!S.mature===v}">${RATING[k].name}</button>`).join('')}</div>
+    <p class="mute" style="font-size:15px;margin:8px 0 0">${esc(RATING[S.mature?'on':'off'].blurb)}</p>
     <h3>Game Master</h3>
     <div class="seg">${Object.entries(BRAIN).map(([k,b])=>`<button type="button" data-act="brain" data-v="${k}" aria-pressed="${k===S.brain}">${b.name}</button>`).join('')}</div>
     <p class="mute" style="font-size:15px;margin:8px 0 0">${aiOn?esc(BRAIN[S.brain].blurb):'Offline Game Master in use. Open this page inside Claude for the AI storyteller.'}</p>`;
@@ -752,7 +773,7 @@ function renderCompose(){
 }
 function renderAll(rolled){
   $('#pName').textContent=`${S.name} · level ${S.level}`;
-  $('#pLoc').textContent=`${S.location||'Somewhere'} · HP ${S.hp}/${maxHp()} · ${DIFF[S.difficulty].name}`;
+  $('#pLoc').textContent=`${S.location||'Somewhere'} · HP ${S.hp}/${maxHp()} · ${DIFF[S.difficulty].name}${S.mature?' · Mature':''}`;
   $('#gmPill').textContent=aiOn?'AI Game Master':'Offline Game Master';
   justRolled=!!rolled;renderSheet();renderCompose();
 }
@@ -795,6 +816,12 @@ document.addEventListener('click',async e=>{
       if(v==='max')D.level=20;
       renderSetup();break}
     case 'sbrain':D.brain=v;renderSetup();break;
+    case 'smature':D.mature=v==='on';renderSetup();break;
+    case 'mature':{
+      if(v==='on'&&!S.mature){showModal(`<h2>Turn on mature content?</h2><p>${esc(RATING.on.blurb)}</p><p class="mute">Only for players 18 or older.</p><div class="btns"><button type="button" class="go" data-act="matureyes">I'm 18+, turn it on</button><button type="button" data-act="closem">Cancel</button></div>`);break}
+      if(v==='off'&&S.mature){S.mature=false;sys('Content rating: Family-friendly.');persist();renderAll()}
+      break}
+    case 'matureyes':S.mature=true;closeModal();sys('Content rating: Mature 18+.');persist();renderAll();break;
     case 'cont':{const g=allSaves()[v];if(g){S=g;openGame(false)}break}
     case 'del':{
       if(b.dataset.sure){const all=allSaves();delete all[v];store.set('anyworld.saves',all);renderSaves()}

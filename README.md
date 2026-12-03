@@ -12,7 +12,11 @@ A text role-playing game where you describe any situation, play as anyone, and a
    - **Hard:** clever enemies, heavy damage, less HP. At 0 HP you die (you can still revive yourself).
 4. **Goal:** optional. Leave it blank or tick "free roam" for a sandbox. You can change it mid-game.
 5. **Stats and level:** six D&D stats (STR, DEX, CON, INT, WIS, CHA) from 1 to 30. Use Ordinary, Balanced, Roll 4d6, Heroic or **Max out**, or set each one by hand. Start at any level from 1 to 30.
-6. Press **Roll for initiative**, then type anything your character does.
+6. **Content rating:**
+   - **Family-friendly** (default): like a PG-13 movie. Action and danger, but no gore, no strong swearing and nothing sexual.
+   - **Mature 18+**: graphic violence and gore, strong language, horror and dark themes. Romance between adult characters is allowed but stays non-explicit (fade to black). Sexual content never involves characters under 18.
+   You can switch it on the character sheet at any time; turning Mature on mid-game asks you to confirm you're 18+.
+7. Press **Roll for initiative**, then type anything your character does.
 
 ## Rules
 
