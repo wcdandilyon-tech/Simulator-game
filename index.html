@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Any World RPG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Cinzel:wght@600;800&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a game table at night: theatrical, warm, a little mischievous.
+   IDEA: a Game Master's screen, with the story on the table and your character sheet beside it.
+   PICTURE: a big crimson d20 that wobbles while the GM thinks and lands on your roll.
+   COLOUR and TYPE: wine-dark table or lilac paper, crimson die, violet magic; Cinzel titles, Spectral story, Alegreya Sans UI.
+   LAYOUT: setup is one calm column; play is story left, sheet right, with tabs on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f2ecf6,#150e1a);--panel:light-dark(#fffdfe,#1f1626);--panel2:light-dark(#ebe2f1,#2c2035);
+--ink:light-dark(#1d1425,#f3ecf7);--mute:light-dark(#655872,#b6a9c4);--line:light-dark(#d8cce2,#3c2f48);
+--die:#d42f4a;--vio:light-dark(#5b3ec4,#ab93ff);--bad:light-dark(#b81f3a,#ff7086);
+--title:'Cinzel',Georgia,serif;--story:'Spectral',Georgia,serif;--ui:'Alegreya Sans',system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 var(--ui);overflow-x:clip}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;line-height:1.1}
+button:hover:not(:disabled){border-color:var(--vio)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--vio);outline-offset:2px}
+input,textarea{font:inherit;font-size:16px;width:100%;padding:11px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink)}
+textarea{resize:vertical;line-height:1.45}
+.go{background:var(--die);border-color:var(--die);color:#fff}
+.go:hover:not(:disabled){border-color:var(--ink)}
+.ghost{background:transparent}
+.mute{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;font-weight:500;font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* die */
+.die{display:block;overflow:visible}
+.die .dieg{transform-box:fill-box;transform-origin:center}
+.die polygon{stroke:color-mix(in oklab,var(--die) 45%,white);stroke-width:1.6;stroke-linejoin:round}
+.die .f0{fill:color-mix(in oklab,var(--die) 74%,white)}.die .f1{fill:color-mix(in oklab,var(--die) 86%,white)}
+.die .f2{fill:var(--die)}.die .f3{fill:color-mix(in oklab,var(--die) 80%,black)}
+.die .f4{fill:color-mix(in oklab,var(--die) 66%,black)}.die .f5{fill:color-mix(in oklab,var(--die) 52%,black)}
+.die text{font:800 40px var(--title);fill:#fff}
+.spin .dieg{animation:wob 1.1s ease-in-out infinite}
+.land .dieg{animation:land .8s cubic-bezier(.2,.8,.3,1.25)}
+@keyframes wob{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-16deg) scale(.92)}50%{transform:rotate(12deg) scale(1.04)}75%{transform:rotate(-7deg) scale(.96)}}
+@keyframes land{0%{transform:rotate(-220deg) scale(.55)}70%{transform:rotate(10deg) scale(1.07)}100%{transform:rotate(0) scale(1)}}
+@media (prefers-reduced-motion:reduce){.spin .dieg,.land .dieg{animation:none}}
+/* setup */
+.setup{max-width:800px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 64px}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(14px,3vw,28px);align-items:center;margin-bottom:26px}
+.hero .die{width:clamp(88px,16vw,132px);height:auto;filter:drop-shadow(0 12px 16px rgb(40 0 20/.35))}
+h1{font:800 clamp(36px,6vw,52px)/1.05 var(--title);margin:0;text-wrap:balance}
+.lede{font-size:17px;color:var(--mute);margin:.5em 0 0;max-width:58ch}
+fieldset{margin:0 0 14px;padding:clamp(16px,3vw,24px);background:var(--panel);border-radius:16px;border:1px solid var(--line)}
+legend{float:left;width:100%;font:700 22px/1.2 var(--title);margin:0 0 6px;padding:0}
+legend+*{clear:both}
+label{display:block;font-weight:700;margin:14px 0 6px}
+.hint{font-weight:400;color:var(--mute)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
+.diffs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.diff{position:relative;margin:0;padding:14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;font-weight:400}
+.diff input{position:absolute;opacity:0;pointer-events:none}
+.diff b{display:block;font:700 19px var(--title);margin-bottom:4px}
+.diff span{font-size:15px;color:var(--mute);display:block;line-height:1.35}
+.diff.on{border-color:var(--die);box-shadow:inset 0 0 0 1.5px var(--die)}
+.diff:focus-within{outline:3px solid var(--vio);outline-offset:2px}
+.check{display:flex;gap:10px;align-items:center;font-weight:500;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--die)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.st{border:1.5px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
+.st .nm{display:flex;justify-content:center;gap:6px;align-items:baseline;flex-wrap:wrap}
+.st .nm small{color:var(--mute);font-size:14px}
+.st .sv{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;margin:6px 0 2px}
+.st .sv button{padding:0;font-size:20px}
+.st output{font:800 28px var(--title)}
+.st .md{font-weight:700;color:var(--vio)}
+.lvrow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:14px}
+.lvrow output{font:800 24px var(--title);min-width:2ch;text-align:center}
+.lvrow button{width:44px;padding:0;font-size:20px}
+.power{margin-left:auto;padding:6px 12px;border-radius:999px;background:var(--panel2);font-weight:700}
+.start{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+.start .go{min-height:56px;font-size:19px;padding:0 28px}
+#aistat{font-size:15px;color:var(--mute);flex:1 1 260px;margin:0}
+.saves{display:grid;gap:10px;margin:0 0 18px}
+.save{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.save p{margin:0;font-size:15px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+/* play */
+#play{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh}
+.bar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:8px max(2vw,12px);border-bottom:1px solid var(--line);background:var(--panel)}
+.bar .logo{font:800 18px var(--title);white-space:nowrap}
+.bar .who{flex:1;display:flex;flex-direction:column;line-height:1.2}
+.bar .who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .who span{color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--panel2);white-space:nowrap}
+.tabs{display:none;gap:4px}
+.story{display:flex;flex-direction:column;min-height:0}
+.log{flex:1;overflow-y:auto;padding:24px max(4vw,16px) 12px;display:flex;flex-direction:column;gap:18px}
+.log>*{max-width:68ch;width:100%;margin-inline:auto}
+.e p{margin:0 0 .7em}.e p:last-child{margin-bottom:0}
+.e.gm{font:400 18px/1.62 var(--story)}
+.e.you{color:var(--vio);font:italic 17px/1.5 var(--story);border-left:3px solid var(--vio);padding:2px 0 2px 14px}
+.e.sys{font-size:15px;color:var(--mute);text-align:center;padding:8px 12px;border:1px dashed var(--line);border-radius:10px}
+.e.err{font-size:15px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--bad);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.e.err span{flex:1 1 220px}
+.thinking{display:flex;align-items:center;gap:12px;color:var(--mute);font:italic 17px var(--story)}
+.thinking .die{width:34px;height:34px}
+.roll{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;border-radius:12px;background:var(--panel2);margin-bottom:12px;font:15px/1.35 var(--ui)}
+.roll .rd{display:grid;place-items:center;width:38px;height:42px;background:var(--die);color:#fff;font:800 17px var(--title);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);flex:none}
+.roll .math{color:var(--mute);white-space:nowrap}
+.roll .res{margin-left:auto;font-weight:800}
+.roll.ok .res{color:var(--vio)}.roll.bad .res{color:var(--bad)}
+.compose{border-top:1px solid var(--line);padding:12px max(4vw,16px) 14px;background:var(--panel)}
+.compose>*{max-width:68ch;margin-inline:auto}
+#sugg{margin-bottom:10px}
+#act{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+#act .go{min-height:50px;padding:0 22px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quick button{font-weight:500}
+.trainbox{margin-bottom:10px;padding:12px;border-radius:12px;background:var(--panel2)}
+.trainbox p{margin:0 0 8px;font-size:15px}
+.fallen{text-align:center;padding:8px 0}
+.fallen h2{font:800 28px var(--title);margin:0 0 6px;color:var(--bad)}
+.fallen .chips{justify-content:center;margin-top:10px}
+.sheet{overflow-y:auto;min-height:0;border-left:1px solid var(--line);padding:16px 18px 40px;background:var(--panel)}
+.diebox{display:grid;justify-items:center;padding:6px 0 2px}
+.diebox .die{width:150px;height:150px;filter:drop-shadow(0 12px 14px rgb(40 0 20/.35))}
+.dcap{font-weight:700;margin:6px 0 0;text-align:center}
+.dcap.ok{color:var(--vio)}.dcap.bad{color:var(--bad)}
+.sheet h2{font:800 26px/1.1 var(--title);margin:14px 0 4px;overflow-wrap:anywhere}
+.sheet h3{font:700 17px var(--title);margin:22px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sheet h3 small{font:500 14px var(--ui);color:var(--mute)}
+.meter{margin:12px 0}
+.meter .lab{display:flex;justify-content:space-between;font-size:15px;font-weight:700}
+.trk{height:10px;border-radius:6px;background:var(--panel2);overflow:hidden;margin-top:4px}
+.trk i{display:block;height:100%;background:var(--vio);transition:width .4s}
+.meter.hp .trk i{background:var(--die)}
+.kv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sc{border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}
+.sc .k{font-weight:800;font-size:14px}
+.sc b{display:block;font:800 26px/1.1 var(--title)}
+.sc .md{color:var(--vio);font-weight:700;font-size:15px}
+.sc .tr{height:4px;background:var(--panel2);border-radius:3px;margin:6px 4px 0;overflow:hidden}
+.sc .tr i{display:block;height:100%;background:var(--vio)}
+.sc .pm{display:flex;gap:4px;justify-content:center;margin-top:6px}
+.sc .pm button{min-height:36px;width:40px;padding:0}
+.notice{padding:8px 12px;border-radius:10px;background:var(--vio);color:var(--bg);font-weight:700;font-size:15px;margin-bottom:8px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.btns button{font-weight:500;font-size:15px}
+.list{display:flex;flex-wrap:wrap;gap:6px}
+.tagx{display:inline-flex;align-items:center;gap:2px;padding:2px 2px 2px 12px;border-radius:999px;background:var(--panel2);font-size:15px;max-width:100%}
+.tagx span{overflow-wrap:anywhere}
+.tagx button{min-height:36px;width:36px;padding:0;border:0;background:none;color:var(--mute);border-radius:999px}
+.empty{color:var(--mute);font-size:15px;margin:0}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
+.addrow input{padding:8px 12px}
+.goaltxt{margin:0 0 6px;font-size:15px}
+.modal{position:fixed;inset:0;background:rgb(10 4 16/.62);display:grid;place-items:center;padding:16px;z-index:10}
+.mbox{background:var(--panel);border-radius:16px;max-width:540px;width:100%;padding:22px;max-height:90vh;overflow:auto;border:1px solid var(--line)}
+.mbox h2{font:800 24px var(--title);margin:0 0 10px}
+.mbox textarea{font-size:13px;font-family:ui-monospace,monospace}
+@media (max-width:900px){
+  #play{grid-template-columns:minmax(0,1fr)}
+  #play[data-tab=story] .sheet,#play[data-tab=sheet] .story{display:none}
+  .sheet{border-left:0}
+  .tabs{display:flex}
+  .bar .logo,.bar .pill{display:none}
+}
+@media (max-width:600px){
+  .row2,.diffs{grid-template-columns:minmax(0,1fr)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .save{grid-template-columns:minmax(0,1fr) auto}
+  .save .del{grid-column:2}
+  .power{margin-left:0}
+  .e.gm{font-size:17px}
+  .bar{gap:6px}.bar button{padding:0 10px}
+}
+</style>
+</head>
+<body>
+<main id="setup" class="setup">
+  <header class="hero">
+    <div id="heroDie"></div>
+    <div>
+      <h1>Any World</h1>
+      <p class="lede">Describe any situation, become anyone, pick your difficulty and stats, then roll. An AI Game Master runs the table like a D&amp;D session, and you can train or max out your stats as you go.</p>
+    </div>
+  </header>
+
+  <section id="saves" class="saves" hidden></section>
+
+  <form id="newgame" autocomplete="off">
+    <fieldset>
+      <legend>The situation</legend>
+      <p class="mute" style="margin:0 0 10px">Pick a starter or write your own. Anything goes: fantasy, sci-fi, zombies, school, real life.</p>
+      <div class="chips" id="presets"></div>
+      <label for="world">What is the world, and what is happening?</label>
+      <textarea id="world" rows="4" required placeholder="A floating city of airships is falling out of the sky, and the sky pirates who sabotaged it want me dead…"></textarea>
+    </fieldset>
+
+    <fieldset>
+      <legend>Who you play</legend>
+      <div class="row2">
+        <div><label for="cname">Name</label><input id="cname" maxlength="60" placeholder="Rook"></div>
+        <div><label for="who">Who are you?</label><input id="who" maxlength="300" placeholder="Anyone: a dragon, a detective, a 10-year-old wizard, yourself"></div>
+      </div>
+      <label for="abil">Abilities and powers <span class="hint">one per line; they really work</span></label>
+      <textarea id="abil" rows="3" placeholder="Sword fighting&#10;Invisibility&#10;Talking to machines"></textarea>
+    </fieldset>
+
+    <fieldset>
+      <legend>Difficulty</legend>
+      <div class="diffs" id="diffs"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Goal</legend>
+      <label for="goal" style="margin-top:4px">What are you trying to do? <span class="hint">optional</span></label>
+      <textarea id="goal" rows="2" maxlength="400" placeholder="Rescue my sister, become the richest pirate alive, survive until dawn…"></textarea>
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="nogoal"> No goal: free roam sandbox</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Stats and level</legend>
+      <p class="mute" style="margin:0 0 10px">10 is an ordinary person, 18 is elite, 24+ is superhuman and 30 is godlike. Set them however you like.</p>
+      <div class="seg" id="spresets">
+        <button type="button" data-act="spre" data-v="avg">Ordinary</button>
+        <button type="button" data-act="spre" data-v="std">Balanced</button>
+        <button type="button" data-act="spre" data-v="roll">Roll 4d6</button>
+        <button type="button" data-act="spre" data-v="hero">Heroic</button>
+        <button type="button" data-act="spre" data-v="max" class="go">Max out</button>
+      </div>
+      <div class="stats" id="sstats"></div>
+      <div class="lvrow">
+        <b>Starting level</b>
+        <button type="button" data-act="slv" data-d="-1" aria-label="Lower level">−</button>
+        <output id="slv">1</output>
+        <button type="button" data-act="slv" data-d="1" aria-label="Raise level">+</button>
+        <span class="power" id="power"></span>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Game Master</legend>
+      <div class="seg" id="sbrain"></div>
+      <p class="mute" id="brainNote" style="margin:10px 0 0;font-size:15px"></p>
+    </fieldset>
+
+    <div class="start">
+      <button class="go" type="submit">Roll for initiative</button>
+      <p id="aistat">Checking for the AI Game Master…</p>
+    </div>
+    <details>
+      <summary>Load a save code</summary>
+      <textarea id="imp" rows="3" placeholder="Paste a code that starts with AW1."></textarea>
+      <div class="btns"><button type="button" data-act="import">Load game</button></div>
+      <p id="impmsg" class="mute"></p>
+    </details>
+  </form>
+</main>
+
+<main id="play" data-tab="story" hidden>
+  <header class="bar">
+    <span class="logo">Any World</span>
+    <div class="who"><b id="pName"></b><span id="pLoc"></span></div>
+    <span class="pill" id="gmPill"></span>
+    <nav class="tabs" aria-label="View">
+      <button type="button" data-act="tab" data-v="story" aria-pressed="true">Story</button>
+      <button type="button" data-act="tab" data-v="sheet" aria-pressed="false">Sheet</button>
+    </nav>
+    <button type="button" class="ghost" data-act="menu">Menu</button>
+  </header>
+  <section class="story">
+    <div id="log" class="log" aria-live="polite"></div>
+    <div class="compose" id="compose">
+      <div id="sugg" class="chips"></div>
+      <div id="trainBox" class="trainbox" hidden></div>
+      <div id="fallen" class="fallen" hidden></div>
+      <form id="act">
+        <textarea id="say" rows="2" maxlength="1200" placeholder="What do you do? Type anything…"></textarea>
+        <div style="display:grid;gap:6px">
+          <button class="go" id="send" type="submit">Act</button>
+          <button id="stop" type="button" data-act="stop" hidden>Stop</button>
+        </div>
+      </form>
+      <div class="quick">
+        <button type="button" data-act="look">Look around</button>
+        <button type="button" data-act="train">Train</button>
+        <button type="button" data-act="rest">Rest</button>
+        <button type="button" data-act="ooc">Ask the GM</button>
+      </div>
+    </div>
+  </section>
+  <aside class="sheet" id="sheet" aria-label="Character sheet"></aside>
+</main>
+
+<div id="modal" class="modal" hidden><div class="mbox" role="dialog" aria-modal="true" id="mbox"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATS=['STR','DEX','CON','INT','WIS','CHA'];
+const SNAME={STR:'Strength',DEX:'Dexterity',CON:'Constitution',INT:'Intelligence',WIS:'Wisdom',CHA:'Charisma'};
+const d20=()=>1+Math.floor(Math.random()*20);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const mod=s=>Math.floor((s-10)/2);
+const sg=n=>(n>=0?'+':'−')+Math.abs(n);
+const prof=l=>2+Math.floor((l-1)/4);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const xpNeed=l=>l*100;
+const trainNeed=s=>Math.max(3,s-6);
+const MAXLV=30, MARK='###STATE###';
+
+const DIFF={
+  easy:{name:'Easy',dc:[5,12],dmg:'1-4',hp:1.5,blurb:'Forgiving. Low DCs, light damage, extra HP. At 0 HP you get knocked out, never killed.',
+    gm:'Be generous and forgiving. Failures are setbacks, not disasters, and enemies are beatable. The player cannot die: at 0 HP they are knocked out and wake up later.'},
+  medium:{name:'Medium',dc:[10,16],dmg:'2-8',hp:1,blurb:'A fair fight. Real danger, smart play rewarded. At 0 HP you roll a death save.',
+    gm:'Be fair and balanced. Danger is real, smart play is rewarded, and failure costs something.'},
+  hard:{name:'Hard',dc:[14,22],dmg:'4-14',hp:.8,blurb:'Brutal. Clever enemies, scarce supplies, less HP. At 0 HP you die.',
+    gm:'The world is dangerous and unforgiving. Enemies are clever and hit hard, resources are scarce, and failure has heavy costs. Do not soften outcomes.'}
+};
+const BRAIN={fast:{tier:'quick',name:'Fast',blurb:'Answers in a few seconds. Great for quick play.'},
+  smart:{tier:'default',name:'Smart',blurb:'Richer story and sharper rules. About 10 to 40 seconds a turn.'},
+  genius:{tier:'complex',name:'Genius',blurb:'The deepest storytelling. Slowest, and uses more of your Claude usage.'}};
+const PRESETS=[
+  {n:'Dragon kingdom',world:"The kingdom of Vael is burning. A black dragon named Morthrax has made a lair in the capital's ruined cathedral, the king has fled, and bandit lords are carving up what is left. Refugees crowd the roads, and rumors say the dragon is guarding something it stole.",name:'Aldric',who:'A disgraced knight of the royal guard, stripped of rank for a crime you did not commit',abil:'Swordsmanship\nShield wall\nHorse riding\nReading old runes',goal:'Find out what the dragon is guarding, then slay it, tame it or bargain with it.'},
+  {n:'Zombie outbreak',world:'Day 12 of the outbreak in Port Halden, a rainy coastal city. The infected are fast at night and slow by day. The power grid is failing, gangs hold the bridges, and a radio broadcast says the last evacuation boat leaves the harbor in three days.',name:'Sam Reyes',who:'An off-duty paramedic with a dented bicycle and a stubborn streak',abil:'First aid\nParkour\nLockpicking\nStaying calm under pressure',goal:'Reach the harbor and get on the evacuation boat within three days.'},
+  {n:'Silent space station',world:'Kessler Deep, a mining station orbiting a violet gas giant, stopped transmitting nine days ago. Your salvage ship has just docked. The lights flicker, the air smells of ozone, and someone has scratched words into the airlock door from the inside.',name:'Vex',who:'A salvage pilot who owes money to very dangerous people',abil:'Piloting\nHacking\nZero-g movement\nPlasma cutter',goal:'Find out what happened to the crew, recover something valuable and get out alive.'},
+  {n:'Superhero city',world:"Neon Harbor's heroes vanished in a single night. Now the Syndicate runs the city from a tower of black glass, and tonight they plan to switch off every light in the city for good.",name:'Spark',who:'A sixteen-year-old who woke up this morning able to do impossible things',abil:'Super strength\nFlight\nLightning from my hands',goal:"Stop the Syndicate's blackout before midnight."},
+  {n:'Pirate seas',world:'The Shattered Isles: a thousand islands, three empires and one legendary treasure map torn into seven pieces. You hold one piece, a leaky sloop and a crew of four who are mostly loyal.',name:'Captain Marlow',who:'A newly elected pirate captain with a big mouth and a bigger debt',abil:'Swordplay\nSailing\nSilver tongue\nPistol shooting',goal:'Collect all seven map pieces and find the treasure.'},
+  {n:'Wizard school',world:'Your first week at Gloamhollow Academy of the Arcane. Students are vanishing one by one, the headmistress pretends nothing is wrong, and the restricted wing of the library hums at night.',name:'Wren',who:'A first-year student with a rare and unpredictable kind of magic',abil:'Wild magic\nTalking to animals\nAlchemy',goal:'Uncover who is making students vanish.'},
+  {n:'Blank page',world:'',name:'',who:'',abil:'',goal:''}
+];
+
+/* ---------- die picture ---------- */
+const P={T:[100,8],UR:[180,54],LR:[180,146],B:[100,192],LL:[20,146],UL:[20,54],A:[100,50],R:[148,132],L:[52,132]};
+const FACES=[['A','R','L',0],['T','A','UL',1],['T','UR','A',2],['UL','A','L',2],['A','UR','R',3],['UL','L','LL',3],['UR','LR','R',4],['LL','L','B',4],['L','R','B',3],['R','LR','B',5]];
+const POLYS=FACES.map(([a,b,c,s])=>`<polygon class="f${s}" points="${[a,b,c].map(k=>P[k].join(',')).join(' ')}"/>`).join('');
+const dieSVG=(n,cls='')=>`<svg class="die ${cls}" viewBox="0 0 200 200" role="img" aria-label="${n?'Twenty-sided die showing '+esc(n):'Twenty-sided die'}"><g class="dieg">${POLYS}<text x="100" y="117" text-anchor="middle">${esc(n??20)}</text></g></svg>`;
+$('#heroDie').innerHTML=dieSVG(20);
+
+/* ---------- storage ---------- */
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+const allSaves=()=>store.get('anyworld.saves',{});
+let S=null;
+function persist(){
+  if(!S)return;
+  const all=allSaves();S.saved=Date.now();all[S.id]=S;
+  if(!store.set('anyworld.saves',all)){S.log=S.log.slice(-60);S.turns=S.turns.slice(-6);all[S.id]=S;store.set('anyworld.saves',all)}
+}
+const encode=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return 'AW1.'+btoa(s)};
+const decode=c=>{const s=atob(c.trim().replace(/^AW1\./,'').replace(/\s+/g,''));return JSON.parse(new TextDecoder().decode(Uint8Array.from(s,ch=>ch.charCodeAt(0))))};
+
+/* ---------- Claude connection ---------- */
+let sample=null,aiOn=false;
+const aiReady=(async()=>{
+  try{if(window.claude&&typeof window.claude.use==='function')sample=await window.claude.use('sample')}catch{sample=null}
+  aiOn=!!sample;renderAiStat();return aiOn;
+})();
+function renderAiStat(){
+  $('#aistat').textContent=aiOn
+    ?'The AI Game Master runs on your own Claude account. Claude will ask you once to allow it.'
+    :'AI Game Master unavailable here, so the basic offline Game Master will run. Open this page inside Claude for the full AI storyteller.';
+  if(S)$('#gmPill').textContent=aiOn?'AI Game Master':'Offline Game Master';
+}
+
+/* ---------- setup ---------- */
+const D={stats:{STR:15,DEX:14,CON:13,INT:12,WIS:10,CHA:8},level:1,diff:'medium',brain:'fast'};
+$('#presets').innerHTML=PRESETS.map((p,i)=>`<button type="button" class="chip" data-act="preset" data-v="${i}">${esc(p.n)}</button>`).join('');
+$('#diffs').innerHTML=Object.entries(DIFF).map(([k,d])=>`<label class="diff${k===D.diff?' on':''}"><input type="radio" name="diff" value="${k}"${k===D.diff?' checked':''}><b>${d.name}</b><span>${esc(d.blurb)}</span></label>`).join('');
+function powerName(stats,level){
+  const t=STATS.reduce((a,k)=>a+stats[k],0);
+  const tier=t<=66?'Ordinary':t<=80?'Adventurer':t<=100?'Hero':t<=130?'Legend':t<=170?'Mythic':'Godlike';
+  return `${tier} · level ${level}`;
+}
+function renderSetup(){
+  $('#sstats').innerHTML=STATS.map(k=>`<div class="st"><div class="nm"><b>${k}</b><small>${SNAME[k]}</small></div>
+    <div class="sv"><button type="button" data-act="sd" data-v="${k}" data-d="-1" aria-label="Lower ${SNAME[k]}">−</button><output>${D.stats[k]}</output><button type="button" data-act="sd" data-v="${k}" data-d="1" aria-label="Raise ${SNAME[k]}">+</button></div>
+    <div class="md">${sg(mod(D.stats[k]))}</div></div>`).join('');
+  $('#slv').textContent=D.level;
+  $('#power').textContent=powerName(D.stats,D.level);
+  $('#sbrain').innerHTML=Object.entries(BRAIN).map(([k,b])=>`<button type="button" data-act="sbrain" data-v="${k}" aria-pressed="${k===D.brain}">${b.name}</button>`).join('');
+  $('#brainNote').textContent=BRAIN[D.brain].blurb;
+}
+function renderSaves(){
+  const list=Object.values(allSaves()).sort((a,b)=>(b.saved||0)-(a.saved||0));
+  const box=$('#saves');box.hidden=!list.length;
+  box.innerHTML=list.length?`<h2 style="font:700 22px var(--title);margin:0">Continue a game</h2>`+list.map(g=>`<div class="save"><div><b>${esc(g.name)}</b> <span class="mute">· level ${esc(g.level)} · ${esc(DIFF[g.difficulty]?.name||'')}</span><p>${esc(g.world)}</p></div>
+    <button type="button" class="go" data-act="cont" data-v="${esc(g.id)}">Continue</button><button type="button" class="del ghost" data-act="del" data-v="${esc(g.id)}">Delete</button></div>`).join(''):'';
+}
+document.addEventListener('change',e=>{
+  if(e.target.name==='diff'){D.diff=e.target.value;document.querySelectorAll('.diff').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked))}
+  if(e.target.id==='nogoal'){$('#goal').disabled=e.target.checked}
+});
+$('#newgame').addEventListener('submit',e=>{
+  e.preventDefault();
+  const world=$('#world').value.trim();
+  if(!world){$('#world').focus();return}
+  const nogoal=$('#nogoal').checked;
+  S={v:1,id:'g'+Date.now().toString(36),created:Date.now(),world,
+    name:$('#cname').value.trim()||'The Stranger',who:$('#who').value.trim(),
+    abilities:$('#abil').value.split(/\n|,/).map(s=>s.trim()).filter(Boolean).slice(0,20),
+    difficulty:D.diff,goal:nogoal?'':$('#goal').value.trim(),brain:D.brain,level:D.level,xp:0,
+    stats:{...D.stats},train:{},points:0,gold:0,items:[],location:'',goalPct:0,goalDone:false,dead:false,hp:1,
+    log:[],mem:[],turns:[],suggestions:[],notes:[],turn:0,lastRoll:null};
+  S.hp=maxHp();
+  openGame(true);
+});
+
+/* ---------- game rules ---------- */
+const maxHp=()=>{const c=mod(S.stats.CON);return Math.max(1,Math.round((10+c+(S.level-1)*Math.max(1,6+c))*DIFF[S.difficulty].hp))};
+const note=t=>{if(!S.notes.includes(t))S.notes.push(t);S.notes=S.notes.slice(-6)};
+function sys(text){addLog({t:'sys',text})}
+function gainXP(n){
+  S.xp+=n;
+  while(S.level<MAXLV&&S.xp>=xpNeed(S.level)){
+    S.xp-=xpNeed(S.level);S.level++;S.points+=2;S.hp=maxHp();
+    sys(`Level up! You are now level ${S.level}. You gained 2 stat points to spend on your sheet and you are fully healed.`);
+    note(`The player reached level ${S.level}.`);
+  }
+  if(S.level>=MAXLV)S.xp=Math.min(S.xp,xpNeed(S.level));
+}
+function knockedDown(){
+  if(S.difficulty==='easy'){
+    S.hp=Math.max(1,Math.ceil(maxHp()/4));
+    sys('You drop to 0 HP and black out… You come to later, battered but alive.');
+    note('The player hit 0 HP, was knocked out and has just woken up. Describe where and what it cost them.');
+  }else if(S.difficulty==='medium'){
+    const r=d20();
+    if(r>=10){S.hp=1;sys(`You drop to 0 HP. Death save: you rolled ${r}, so you cling to life with 1 HP.`);note('The player nearly died and survived on a death save with 1 HP.')}
+    else{S.hp=0;S.dead=true;sys(`You drop to 0 HP. Death save: you rolled ${r}. It is not enough.`)}
+  }else{S.hp=0;S.dead=true;sys('You drop to 0 HP. On Hard, that is the end.')}
+}
+function train(k){
+  const cur=S.stats[k];
+  if(cur>=30){sys(`${SNAME[k]} is already at the maximum of 30.`);return}
+  const r=d20();let g=r>=18?3:r>=10?2:1;if(S.difficulty==='easy')g++;
+  S.train[k]=(S.train[k]||0)+g;const need=trainNeed(cur);
+  let msg=`You spend hours training ${SNAME[k]} (rolled ${r}): +${g} training.`;
+  if(S.train[k]>=need){
+    const before=maxHp();S.train[k]-=need;S.stats[k]++;
+    if(k==='CON')S.hp+=Math.max(0,maxHp()-before);
+    msg+=` ${SNAME[k]} rises to ${S.stats[k]}!`;
+  }else msg+=` Progress ${S.train[k]}/${need} toward ${cur+1}.`;
+  sys(msg);note(`Time passed while the player trained ${SNAME[k]}.`);
+  persist();renderSheet();
+}
+function rest(){
+  const mx=maxHp(),before=S.hp;
+  S.hp=Math.min(mx,S.hp+(S.difficulty==='hard'?Math.ceil(mx/2):mx));
+  sys(S.hp>before?`You rest and recover ${S.hp-before} HP.`:'You rest, though you were already at full health.');
+  note('The player rested for a while and time passed.');
+  persist();renderSheet();
+}
+
+/* ---------- prompt building ---------- */
+function sheetLine(){
+  return `Level ${S.level} (proficiency +${prof(S.level)}) · HP ${S.hp}/${maxHp()} · ${STATS.map(k=>`${k} ${S.stats[k]} (${mod(S.stats[k])>=0?'+':''}${mod(S.stats[k])})`).join(', ')} · Gold ${S.gold} · Items: ${S.items.join(', ')||'none'} · Abilities: ${S.abilities.join(', ')||'none'} · Location: ${S.location||'unknown'}${S.goal?` · Goal progress ${S.goalPct}%`:''}`;
+}
+function rulesText(){
+  const d=DIFF[S.difficulty];
+  return `You are the Game Master (GM) of a text role-playing game run like a tabletop Dungeons & Dragons session, set in whatever world the player invented. Match that world's genre, tone and logic, whether it is fantasy, sci-fi, modern, silly or grim.
+
+WORLD / SITUATION (written by the player):
+${S.world}
+
+PLAYER CHARACTER: ${S.name}
+Who they are: ${S.who||'(not specified; infer from the situation)'}
+Abilities and powers (chosen by the player; they really work, and higher stats make them stronger): ${S.abilities.join('; ')||'nothing special'}
+
+DIFFICULTY: ${d.name}. ${d.gm} Check DCs: ${d.dc[0]}-${d.dc[1]}. Damage per enemy hit: ${d.dmg} HP (more from huge threats).
+
+GOAL: ${S.goal?(S.goalDone?S.goal+' (ACHIEVED; the story now continues freely)':S.goal):'None. Free-roam sandbox: let the player go anywhere and do anything; offer hooks and interesting people, never force a plot.'}
+
+STORY SO FAR (one line per turn, oldest first):
+${S.mem.length?S.mem.join('\n'):'(nothing yet)'}
+
+RULES FOR EVERY TURN
+- The player writes what their character does or says. Anything is allowed; resolve it fairly inside the world. Never decide the player's actions, words or feelings beyond what they wrote.
+- If the message starts with "(OOC)" it is an out-of-character question to you: answer briefly and helpfully as the GM, advance nothing, check null, xp 0.
+- Trivial or certain actions need no roll (check null). Risky or uncertain ones need ONE check on one stat: STR force/melee/athletics, DEX agility/stealth/aim/reflexes, CON endurance/resisting poison or cold, INT knowledge/magic theory/tech/investigation, WIS perception/instinct/survival/medicine, CHA persuasion/deception/intimidation/performance.
+- The game has already rolled two d20s for this turn (see DICE). Use the first; with advantage use the higher; with disadvantage the lower. Give advantage when an ability, gear or a clever plan clearly helps; disadvantage when injured, outmatched or reckless.
+- total = that d20 + the stat's modifier + the proficiency bonus when one of the character's abilities or their role clearly applies (then set "prof": true). Success if total >= DC. A natural 20 is a spectacular success; a natural 1 is a memorable failure. The story MUST follow the dice.
+- Enemies and the world act too. Damage the player takes goes in "hp" as a negative number; healing is positive.
+- XP: 0 for trivial actions, 5-20 for small wins or clever ideas, 25-60 for notable victories, 75-200 for major ones.
+- Power scales with stats: 10 is average, 18 is elite, 24+ is superhuman, 30 is godlike. Let a powerful character feel powerful while keeping the world reactive and interesting.
+- Keep continuity with the story so far, the items they carry and where they are. Notes under SINCE LAST TURN (training, resting, level ups, knockouts) really happened.
+
+FORMAT OF EVERY REPLY
+First the narration: ${S.brain==='fast'?'80-150':'100-200'} words, second person ("you"), present tense, vivid and concrete. Name NPCs and give them motives. No headings, no bullet lists, no markdown, no dice numbers (the game shows the roll). End on a moment that invites the player's next move, without listing options.
+Then a line containing only ${MARK} and after it one JSON object and nothing else:
+{"check":{"stat":"DEX","dc":13,"mode":"normal","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"abilities_add":[],"location":"Short place name","goal":0,"goal_done":false,"summary":"One sentence on what happened this turn.","suggest":["Short next action","Another","A third"]}
+- "check" is null when no roll was needed. "mode" is normal, advantage or disadvantage.
+- "goal" is how many percentage points closer the goal got this turn (0 to 30, negative for a setback); "goal_done" is true only when the goal is truly complete.
+- "abilities_add" only for genuinely new powers or skills the character gains in the story.
+- "suggest" holds three short, different actions the player might take next (under 8 words each).`;
+}
+function turnText(action,r1,r2,start){
+  if(start)return `START THE GAME. Write the opening scene: drop ${S.name} into the situation, show the world through their senses, introduce something that demands attention, and end on a choice. Set check to null and xp to 0. Give 1-4 fitting starting items in items_add, starting gold if money fits this world (else 0), and the location.\n\nCURRENT SHEET: ${sheetLine()}`;
+  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.`;
+}
+
+/* ---------- offline Game Master ---------- */
+const KW={STR:/\b(attack|hit|punch|kick|smash|break|lift|push|pull|force|fight|strike|slash|stab|swing|grab|throw|climb|bash|wrestle|tackle|shove|kill|slay|charge)/i,
+  DEX:/\b(sneak|hide|dodge|steal|pick|jump|leap|run|shoot|aim|fire|balance|flip|slip|catch|evade|tiptoe|escape|drive|pilot|flee)/i,
+  CON:/\b(endure|resist|survive|withstand|swim|march|hold my breath)/i,
+  INT:/\b(study|read|research|hack|solve|recall|remember|investigate|decipher|craft|build|repair|fix|cast|spell|magic|calculate|analy[sz]e|identify)/i,
+  WIS:/\b(search|listen|sense|notice|track|spot|heal|pray|meditate|watch|perceive|forage|calm|scan)/i,
+  CHA:/\b(persuade|convince|lie|bluff|charm|intimidate|threaten|negotiate|bargain|perform|sing|flirt|inspire|deceive|command|recruit|beg)/i};
+const SUCC={STR:['Muscle and momentum carry it through.','You put your whole weight behind it, and it gives.','It is not graceful, but it is decisive.'],
+  DEX:['You move like a rumor: quick, quiet, gone.','Your timing is perfect.','Light feet, steady hands. It works.'],
+  CON:['You grit your teeth and outlast it.','Your body holds where others would break.'],
+  INT:['The pieces click together in your mind.','You see the pattern a heartbeat before anyone else could.'],
+  WIS:['Your instincts were right.','You catch the detail everyone else would miss.'],
+  CHA:['Your words land exactly where you aimed them.','They hesitate, then nod. You have them.']};
+const FAIL={STR:['It resists, and you lose your balance.','Your strength is not enough this time.'],
+  DEX:['A misstep, and someone notices.','Your timing is a fraction off.'],
+  CON:['Your body betrays you for a moment.','It wears you down faster than you expected.'],
+  INT:['The answer slips away from you.','You misread something important.'],
+  WIS:['Something was there, but you missed it.','Your gut sends you the wrong way.'],
+  CHA:['Your words fall flat and their eyes narrow.','They are not buying it.']};
+const CALM=['Nothing stands in your way.','It takes a moment, but it is done.','The world lets you have this one.'];
+const WORLD=['Somewhere close, something shifts in response.','The air feels different now. The story is moving.','You have the uneasy sense of being watched.','A new path opens up ahead of you.','Footsteps echo in the distance, coming closer.','For a moment, everything is quiet.'];
+const you=a=>a.trim().replace(/\bI'm\b/gi,"you're").replace(/^i\s+/i,'you ').replace(/\bI\b/g,'you').replace(/\bmyself\b/gi,'yourself').replace(/\bmy\b/gi,'your').replace(/\bme\b/gi,'you').replace(/\bam\b/gi,'are').replace(/[.!?]+$/,'');
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function offlineGM(action,r1,r2,start){
+  let narr,st={check:null,hp:0,xp:0,gold:0,items_add:[],items_remove:[],abilities_add:[],location:S.location,goal:0,goal_done:false,summary:'',suggest:[]};
+  const sugg=['Look around carefully',S.goal&&!S.goalDone?'Press on toward my goal':'Explore somewhere new','Talk to someone nearby'];
+  if(start){
+    narr=`Your story begins.\n\n${S.world}\n\nYou are ${S.name}${S.who?', '+S.who.replace(/^an?\s/i,m=>m.toLowerCase()):''}. ${S.goal?'Your goal is clear: '+S.goal:'No one has told you what to do. The world is yours to explore.'}\n\nWhat do you do first?`;
+    Object.assign(st,{items_add:["Traveler's pack"],location:'Where it begins',summary:'The adventure began.',suggest:sugg});
+  }else if(/^\(ooc\)/i.test(action)){
+    narr='The offline Game Master can only resolve actions. Open this game inside Claude for full answers to questions.';
+  }else{
+    const a=you(action);let stat=null,best=1e9;
+    for(const k of STATS){const m=action.match(KW[k]);if(m&&m.index<best){best=m.index;stat=k}}
+    if(!stat){
+      narr=`${cap(a)}. ${pick(CALM)} ${pick(WORLD)}`;
+      Object.assign(st,{summary:`${cap(a)}.`,suggest:sugg});
+    }else{
+      const words=S.abilities.join(' ').toLowerCase().split(/\W+/).filter(w=>w.length>3);
+      const uses=words.some(w=>action.toLowerCase().includes(w));
+      const dc=clamp({easy:9,medium:13,hard:16}[S.difficulty]+rnd(-2,2),2,30);
+      const mode=uses?'advantage':'normal';
+      const die=uses?Math.max(r1,r2):r1;
+      const total=die+mod(S.stats[stat])+(uses?prof(S.level):0);
+      const ok=die===20||(die!==1&&total>=dc);
+      st.check={stat,dc,mode,prof:uses,why:''};
+      if(ok){
+        narr=`${cap(a)}. ${die===20?'It could not have gone better. ':''}${pick(SUCC[stat])} ${pick(WORLD)}`;
+        st.xp=rnd(10,25)+(die===20?15:0);
+        if(S.goal&&!S.goalDone&&Math.random()<.6)st.goal=rnd(4,10);
+        if(Math.random()<.2)st.gold=rnd(1,12);
+      }else{
+        const hurt=['STR','DEX','CON'].includes(stat)||Math.random()<.3;
+        const dmg=hurt?{easy:rnd(1,3),medium:rnd(2,6),hard:rnd(4,10)}[S.difficulty]:0;
+        narr=`You try to ${a.replace(/^you\s+/i,'')}. ${pick(FAIL[stat])}${dmg?` It costs you: you take ${dmg} damage.`:''} ${pick(WORLD)}`;
+        st.hp=-dmg;st.xp=rnd(0,5);
+      }
+      st.summary=`${cap(a)}: ${ok?'success':'failure'}.`;st.suggest=sugg;
+    }
+  }
+  return narr+'\n'+MARK+'\n'+JSON.stringify(st);
+}
+
+/* ---------- log ---------- */
+const logEl=$('#log');
+const nearBottom=()=>logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<140;
+const toBottom=()=>{logEl.scrollTop=logEl.scrollHeight};
+const clean=t=>String(t).replace(/\*\*([^*]+)\*\*/g,'$1').replace(/(^|\s)\*([^*\n]+)\*/g,'$1$2').replace(/^#+\s*/gm,'');
+function setParas(el,text){el.replaceChildren(...clean(text).split(/\n+/).map(s=>s.trim()).filter(Boolean).map(s=>{const p=document.createElement('p');p.textContent=s;return p}))}
+function rollChip(r){
+  const res=r.crit==='hit'?'Critical success!':r.crit==='miss'?'Critical fail':r.ok?'Success':'Fail';
+  const adv=r.other!=null?` (${r.mode==='advantage'?'advantage':'disadvantage'}, other die ${r.other})`:'';
+  return `<div class="roll ${r.ok?'ok':'bad'}"><span class="rd">${esc(r.die)}</span><span><b>${esc(SNAME[r.stat])}</b>${r.why?' · '+esc(r.why):''}</span><span class="math">d20 ${esc(r.die)}${esc(adv)} ${esc(sg(r.m))}${r.pb?` +${esc(r.pb)} prof`:''} = ${esc(r.total)} vs DC ${esc(r.dc)}</span><span class="res">${res}</span></div>`;
+}
+function entryEl(e){
+  const el=document.createElement('div');el.className='e '+e.t;
+  if(e.t==='you'){const p=document.createElement('p');p.textContent=e.text;el.append(p)}
+  else if(e.t==='sys')el.textContent=e.text;
+  else{
+    if(e.roll)el.insertAdjacentHTML('afterbegin',rollChip(e.roll));
+    const body=document.createElement('div');setParas(body,e.text);el.append(body);
+  }
+  return el;
+}
+function addLog(e){S.log.push(e);if(S.log.length>300)S.log=S.log.slice(-300);const el=entryEl(e);logEl.append(el);toBottom();return el}
+function renderLog(){logEl.replaceChildren(...S.log.map(entryEl));toBottom()}
+
+/* ---------- turns ---------- */
+let busy=false,ctl=null,retryInfo=null;
+function setBusy(b){
+  busy=b;
+  $('#send').disabled=b;$('#stop').hidden=!b||!aiOn;
+  document.querySelectorAll('.quick button,#sugg button').forEach(x=>x.disabled=b);
+  const die=document.querySelector('.diebox .die');
+  if(die){die.classList.toggle('spin',b);die.classList.remove('land');if(b)die.querySelector('text').textContent='?'}
+}
+function parseReply(raw){
+  let narr=raw,st={};
+  const i=raw.indexOf(MARK);
+  const grab=s=>{const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a>=0&&b>a){try{return JSON.parse(s.slice(a,b+1))}catch{}}return null};
+  if(i>=0){narr=raw.slice(0,i);st=grab(raw.slice(i+MARK.length))||{}}
+  else{const j=raw.lastIndexOf('\n{');if(j>=0){const g=grab(raw.slice(j));if(g){st=g;narr=raw.slice(0,j)}}}
+  return {narr:narr.replace(/```[a-z]*\s*$/i,'').trim(),st:st&&typeof st==='object'?st:{}};
+}
+const strList=(a,n=6)=>Array.isArray(a)?a.map(x=>String(x).trim().slice(0,60)).filter(Boolean).slice(0,n):[];
+function applyState(st,r1,r2,entry){
+  const c=st.check;
+  if(c&&typeof c==='object'&&STATS.includes(String(c.stat).toUpperCase())&&Number.isFinite(+c.dc)){
+    const stat=String(c.stat).toUpperCase(),dc=clamp(Math.round(+c.dc),1,40);
+    const mode=['advantage','disadvantage'].includes(c.mode)?c.mode:'normal';
+    const die=mode==='advantage'?Math.max(r1,r2):mode==='disadvantage'?Math.min(r1,r2):r1;
+    const pb=c.prof?prof(S.level):0,m=mod(S.stats[stat]),total=die+m+pb;
+    const ok=die===20||(die!==1&&total>=dc);
+    entry.roll={stat,dc,mode,die,other:mode==='normal'?null:(die===r1?r2:r1),m,pb,total,ok,why:String(c.why||'').slice(0,60),crit:die===20?'hit':die===1?'miss':''};
+    S.lastRoll={n:die,ok,cap:`${SNAME[stat]}: ${total} vs DC ${dc} · ${entry.roll.crit==='hit'?'Critical!':ok?'Success':'Fail'}`};
+  }
+  addLog(entry);
+  const gold=Math.round(+st.gold||0);if(gold)S.gold=Math.max(0,S.gold+gold);
+  for(const it of strList(st.items_remove)){const i=S.items.findIndex(x=>x.toLowerCase()===it.toLowerCase());if(i>=0)S.items.splice(i,1)}
+  for(const it of strList(st.items_add))if(S.items.length<60)S.items.push(it);
+  for(const ab of strList(st.abilities_add,3))if(!S.abilities.some(x=>x.toLowerCase()===ab.toLowerCase())){S.abilities.push(ab);sys(`New ability: ${ab}`)}
+  if(st.location)S.location=String(st.location).slice(0,60);
+  const xp=clamp(Math.round(+st.xp||0),0,500);if(xp)gainXP(xp);
+  const dh=Math.round(+st.hp||0);if(dh)S.hp=Math.min(maxHp(),S.hp+dh);
+  if(S.goal&&!S.goalDone){
+    S.goalPct=clamp(S.goalPct+clamp(Math.round(+st.goal||0),-30,30),0,100);
+    if(st.goal_done===true||S.goalPct>=100){S.goalPct=100;S.goalDone=true;sys(`Goal complete: ${S.goal} The story can keep going as long as you like.`)}
+  }
+  if(st.summary)S.mem.push(`Turn ${S.turn}: ${String(st.summary).slice(0,240)}`);
+  S.mem=S.mem.slice(-80);
+  const sug=strList(st.suggest,3).map(s=>s.slice(0,70));if(sug.length)S.suggestions=sug;
+  if(S.hp<=0&&!S.dead)knockedDown();
+  return !!entry.roll;
+}
+async function takeTurn(action,o={}){
+  if(busy||!S||S.dead)return;
+  await aiReady;
+  const game=S,start=!!o.start,r1=o.r1??d20(),r2=o.r2??d20();
+  setBusy(true);$('#trainBox').hidden=true;$('#sugg').replaceChildren();
+  if(!start&&!o.retry)addLog({t:'you',text:action});
+  const temp=document.createElement('div');temp.className='e gm';
+  temp.innerHTML=`<div class="thinking">${dieSVG('?','spin')}<span>The Game Master is ${start?'setting the scene':'rolling'}…</span></div>`;
+  logEl.append(temp);toBottom();
+  const cur=turnText(action,r1,r2,start);
+  try{
+    let raw;
+    if(aiOn){
+      ctl=new AbortController();
+      const msgs=[{role:'user',content:rulesText()},...S.turns.slice(-12),{role:'user',content:cur}];
+      const res=await sample(msgs,{modelTier:BRAIN[S.brain].tier,cache:false,signal:ctl.signal,onText:({text})=>{
+        const stick=nearBottom();let t=text;const i=t.indexOf(MARK);
+        t=(i>=0?t.slice(0,i):t).replace(/#+[A-Z]*\s*$/,'');
+        if(t.trim())setParas(temp,t);if(stick)toBottom();
+      }});
+      ctl=null;raw=res.text;
+    }else{
+      await new Promise(r=>setTimeout(r,650));
+      raw=offlineGM(action,r1,r2,start);
+    }
+    if(S!==game)return;
+    const {narr,st}=parseReply(raw);
+    temp.remove();
+    S.turn++;
+    S.turns.push({role:'user',content:cur},{role:'assistant',content:raw});S.turns=S.turns.slice(-16);
+    if(!start&&!/^\(ooc\)/i.test(action))S.notes=[];
+    const rolled=applyState(st,r1,r2,{t:'gm',text:narr||'…'});
+    persist();setBusy(false);renderAll(rolled);
+  }catch(e){
+    ctl=null;temp.remove();setBusy(false);
+    if(S!==game)return;
+    const code=e&&e.code;
+    if(code==='cancelled'){
+      if(!start&&!o.retry){const last=S.log[S.log.length-1];if(last&&last.t==='you'){S.log.pop();logEl.lastElementChild?.remove();$('#say').value=action}}
+      return;
+    }
+    if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)){
+      aiOn=false;renderAiStat();sys('Claude access is not available here, so the basic offline Game Master takes over. Reload the page to be asked again.');
+      return takeTurn(action,{start,r1,r2,retry:true});
+    }
+    if(code==='prompt_too_large'){S.turns=S.turns.slice(-4);S.mem=S.mem.slice(-30)}
+    const msg={rate_limited:'Claude is busy or your usage limit was reached. Wait a little, then retry.',session_expired:'Your Claude session expired. Sign in again, then retry.',
+      refused:'The Game Master would not narrate that. Try a different action.',empty_completion:'The Game Master went quiet. Try rephrasing your action.',
+      prompt_too_large:'The story got too long to send, so older turns were trimmed. Retry now.'}[code]||'The connection to the Game Master dropped. Retry when ready.';
+    retryInfo={action,start,r1,r2};
+    const el=document.createElement('div');el.className='e err';
+    el.innerHTML=`<span>${esc(msg)}</span><button type="button" class="go" data-act="retry">Retry</button>`;
+    logEl.append(el);toBottom();
+  }
+}
+
+/* ---------- sheet ---------- */
+let editMode=false,justRolled=false;
+function renderSheet(){
+  if(!S)return;
+  const mx=maxHp();S.hp=Math.min(S.hp,mx);
+  const lr=S.lastRoll,need=xpNeed(S.level);
+  const statCells=STATS.map(k=>{
+    const v=S.stats[k],tn=trainNeed(v),tp=v>=30?100:Math.round((S.train[k]||0)/tn*100);
+    const plus=(S.points>0||editMode)&&v<30,minus=editMode&&v>1;
+    return `<div class="sc"><div class="k">${k}</div><b>${v}</b><div class="md">${sg(mod(v))}</div><div class="tr" title="Training progress"><i style="width:${tp}%"></i></div>
+      ${plus||minus?`<div class="pm">${minus?`<button type="button" data-act="inc" data-v="${k}" data-d="-1" aria-label="Lower ${SNAME[k]}">−</button>`:''}${plus?`<button type="button" data-act="inc" data-v="${k}" data-d="1" aria-label="Raise ${SNAME[k]}">+</button>`:''}</div>`:''}</div>`;
+  }).join('');
+  const tags=(arr,act)=>arr.length?`<div class="list">${arr.map((x,i)=>`<span class="tagx"><span>${esc(x)}</span><button type="button" data-act="${act}" data-v="${i}" aria-label="Remove ${esc(x)}">×</button></span>`).join('')}</div>`:`<p class="empty">None yet.</p>`;
+  $('#sheet').innerHTML=`
+    <div class="diebox">${dieSVG(lr?lr.n:20,justRolled&&lr?'land':'')}<p class="dcap ${lr?(lr.ok?'ok':'bad'):''}">${lr?esc(lr.cap):'No rolls yet'}</p></div>
+    <h2>${esc(S.name)}</h2>
+    ${S.who?`<p class="mute" style="margin:0">${esc(S.who)}</p>`:''}
+    <div class="meter hp"><div class="lab"><span>HP</span><span>${S.hp} / ${mx}</span></div><div class="trk"><i style="width:${clamp(S.hp/mx*100,0,100)}%"></i></div></div>
+    <div class="meter"><div class="lab"><span>Level ${S.level}</span><span>${S.level>=MAXLV?'Max level':`${S.xp} / ${need} XP`}</span></div><div class="trk"><i style="width:${S.level>=MAXLV?100:clamp(S.xp/need*100,0,100)}%"></i></div></div>
+    <div class="kv"><span class="pill">Gold ${S.gold}</span><span class="pill">Proficiency +${prof(S.level)}</span><span class="pill">${esc(powerName(S.stats,S.level))}</span></div>
+    <h3>Stats <small>bars show training</small></h3>
+    ${S.points>0?`<div class="notice">${S.points} stat point${S.points>1?'s':''} to spend. Tap + on any stat.</div>`:''}
+    <div class="sstats">${statCells}</div>
+    <div class="btns">
+      <button type="button" data-act="train">Train a stat</button>
+      <button type="button" data-act="edit" aria-pressed="${editMode}">${editMode?'Done editing':'Edit stats freely'}</button>
+      <button type="button" data-act="maxall">Max out all</button>
+    </div>
+    ${editMode?`<div class="btns"><button type="button" data-act="lvl" data-d="-1">Level −</button><button type="button" data-act="lvl" data-d="1">Level +</button><button type="button" data-act="heal">Full heal</button><button type="button" data-act="gold">+100 gold</button></div>`:''}
+    <h3>Abilities</h3>${tags(S.abilities,'rmab')}
+    <form class="addrow" data-form="ab"><input placeholder="Add an ability" maxlength="60" aria-label="New ability"><button type="submit">Add</button></form>
+    <h3>Inventory</h3>${tags(S.items,'rmit')}
+    <form class="addrow" data-form="it"><input placeholder="Add an item" maxlength="60" aria-label="New item"><button type="submit">Add</button></form>
+    <h3>Goal ${S.goal?`<small>${S.goalPct}%</small>`:''}</h3>
+    ${S.goal?`<p class="goaltxt">${esc(S.goal)}${S.goalDone?' <b>Complete!</b>':''}</p><div class="trk"><i style="width:${S.goalPct}%"></i></div>`:`<p class="empty">Free roam. No goal set.</p>`}
+    <form class="addrow" data-form="goal" style="margin-top:10px"><input placeholder="${S.goal?'Change the goal':'Set a goal'}" maxlength="300" aria-label="Goal"><button type="submit">Set</button></form>
+    <h3>Difficulty</h3>
+    <div class="seg">${Object.entries(DIFF).map(([k,d])=>`<button type="button" data-act="diff" data-v="${k}" aria-pressed="${k===S.difficulty}">${d.name}</button>`).join('')}</div>
+    <p class="mute" style="font-size:15px;margin:8px 0 0">${esc(DIFF[S.difficulty].blurb)}</p>
+    <h3>Game Master</h3>
+    <div class="seg">${Object.entries(BRAIN).map(([k,b])=>`<button type="button" data-act="brain" data-v="${k}" aria-pressed="${k===S.brain}">${b.name}</button>`).join('')}</div>
+    <p class="mute" style="font-size:15px;margin:8px 0 0">${aiOn?esc(BRAIN[S.brain].blurb):'Offline Game Master in use. Open this page inside Claude for the AI storyteller.'}</p>`;
+  justRolled=false;
+}
+function renderCompose(){
+  $('#sugg').innerHTML=S.dead?'':S.suggestions.map((s,i)=>`<button type="button" class="chip" data-act="sug" data-v="${i}">${esc(s)}</button>`).join('');
+  $('#act').hidden=S.dead;document.querySelector('.quick').hidden=S.dead;
+  const f=$('#fallen');f.hidden=!S.dead;
+  if(S.dead)f.innerHTML=`<h2>You have fallen</h2><p class="mute" style="margin:0">Your story ends here, unless you say otherwise.</p><div class="chips"><button type="button" class="go" data-act="revive">Revive with 1 HP</button><button type="button" data-act="title">New game</button></div>`;
+}
+function renderAll(rolled){
+  $('#pName').textContent=`${S.name} · level ${S.level}`;
+  $('#pLoc').textContent=`${S.location||'Somewhere'} · HP ${S.hp}/${maxHp()} · ${DIFF[S.difficulty].name}`;
+  $('#gmPill').textContent=aiOn?'AI Game Master':'Offline Game Master';
+  justRolled=!!rolled;renderSheet();renderCompose();
+}
+function openGame(fresh){
+  $('#setup').hidden=true;$('#play').hidden=false;
+  editMode=false;renderLog();renderAll();persist();
+  if(fresh||!S.log.some(e=>e.t==='gm'))takeTurn('',{start:true});
+  else $('#say').focus();
+}
+function showModal(html){$('#mbox').innerHTML=html;$('#modal').hidden=false;$('#mbox').querySelector('button')?.focus()}
+const closeModal=()=>{$('#modal').hidden=true};
+
+/* ---------- events ---------- */
+$('#act').addEventListener('submit',e=>{
+  e.preventDefault();const t=$('#say').value.trim();if(!t||busy)return;
+  $('#say').value='';takeTurn(t);
+});
+$('#say').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#act').requestSubmit()}});
+document.addEventListener('submit',e=>{
+  const f=e.target.closest('[data-form]');if(!f||!S)return;
+  e.preventDefault();const v=f.querySelector('input').value.trim().slice(0,300);if(!v)return;
+  if(f.dataset.form==='ab'){S.abilities.push(v.slice(0,60));note(`The player now has the ability: ${v}.`)}
+  if(f.dataset.form==='it')S.items.push(v.slice(0,60));
+  if(f.dataset.form==='goal'){S.goal=v;S.goalPct=0;S.goalDone=false;sys(`New goal: ${v}`);note(`The player set a new goal: ${v}.`)}
+  persist();renderAll();
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  const a=b.dataset.act,v=b.dataset.v,dd=+b.dataset.d||0;
+  switch(a){
+    case 'preset':{const p=PRESETS[+v];$('#world').value=p.world;$('#cname').value=p.name;$('#who').value=p.who;$('#abil').value=p.abil;$('#goal').value=p.goal;$('#nogoal').checked=false;$('#goal').disabled=false;(p.world?$('#cname'):$('#world')).focus();break}
+    case 'sd':D.stats[v]=clamp(D.stats[v]+dd,1,30);renderSetup();break;
+    case 'slv':D.level=clamp(D.level+dd,1,MAXLV);renderSetup();break;
+    case 'spre':{
+      const roll=()=>{const r=[d20,d20,d20,d20].map(()=>rnd(1,6)).sort((x,y)=>x-y);return r[1]+r[2]+r[3]};
+      const sets={avg:[10,10,10,10,10,10],std:[15,14,13,12,10,8],hero:[18,16,16,14,14,14],max:[30,30,30,30,30,30]};
+      STATS.forEach((k,i)=>D.stats[k]=v==='roll'?roll():sets[v][i]);
+      if(v==='max')D.level=20;
+      renderSetup();break}
+    case 'sbrain':D.brain=v;renderSetup();break;
+    case 'cont':{const g=allSaves()[v];if(g){S=g;openGame(false)}break}
+    case 'del':{
+      if(b.dataset.sure){const all=allSaves();delete all[v];store.set('anyworld.saves',all);renderSaves()}
+      else{b.dataset.sure='1';b.textContent='Delete for good?'}
+      break}
+    case 'import':{
+      try{const g=decode($('#imp').value);if(!g||typeof g.world!=='string'||!g.stats)throw 0;
+        g.id=g.id||'g'+Date.now().toString(36);for(const k of ['log','mem','turns','suggestions','notes','items','abilities'])if(!Array.isArray(g[k]))g[k]=[];
+        g.train=g.train||{};S=g;openGame(false)}
+      catch{$('#impmsg').textContent='That code did not work. Copy the whole code, starting with AW1.'}
+      break}
+    case 'tab':$('#play').dataset.tab=v;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));break;
+    case 'look':takeTurn('I look around carefully and take in my surroundings.');break;
+    case 'ooc':{const s=$('#say');if(!/^\(OOC\)/i.test(s.value))s.value='(OOC) '+s.value;s.focus();break}
+    case 'sug':{const t=S.suggestions[+v];if(t)takeTurn(t);break}
+    case 'train':{
+      const box=$('#trainBox');
+      if(!box.hidden&&b.closest('.quick')){box.hidden=true;break}
+      box.innerHTML=`<p><b>Train a stat.</b> Each session takes time and builds progress; fill the bar to raise the stat by 1. Higher stats need more sessions.</p><div class="chips">${STATS.map(k=>`<button type="button" class="chip" data-act="tstat" data-v="${k}">${SNAME[k]} ${S.stats[k]}</button>`).join('')}<button type="button" class="chip ghost" data-act="tclose">Done</button></div>`;
+      box.hidden=false;$('#play').dataset.tab='story';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='story'));
+      box.querySelector('button').focus();break}
+    case 'tstat':train(v);$('#trainBox').querySelectorAll('[data-act=tstat]').forEach(x=>x.textContent=`${SNAME[x.dataset.v]} ${S.stats[x.dataset.v]}`);renderAll();break;
+    case 'tclose':$('#trainBox').hidden=true;break;
+    case 'rest':rest();renderAll();break;
+    case 'stop':ctl?.abort();break;
+    case 'retry':{b.closest('.e')?.remove();const r=retryInfo;retryInfo=null;if(r)takeTurn(r.action,{...r,retry:true});break}
+    case 'inc':{
+      const nv=clamp(S.stats[v]+dd,1,30);if(nv===S.stats[v])break;
+      const before=maxHp();
+      if(!editMode){if(S.points<1||dd<0)break;S.points--}
+      S.stats[v]=nv;if(v==='CON')S.hp=Math.max(1,S.hp+maxHp()-before);
+      persist();renderAll();break}
+    case 'edit':editMode=!editMode;renderSheet();break;
+    case 'maxall':{STATS.forEach(k=>S.stats[k]=30);S.hp=maxHp();sys('Every stat is now 30. You are godlike.');note('The player became godlike: every stat is now 30.');persist();renderAll();break}
+    case 'lvl':S.level=clamp(S.level+dd,1,MAXLV);S.xp=0;S.hp=Math.min(S.hp,maxHp());persist();renderAll();break;
+    case 'heal':S.hp=maxHp();persist();renderAll();break;
+    case 'gold':S.gold+=100;persist();renderAll();break;
+    case 'rmab':S.abilities.splice(+v,1);persist();renderAll();break;
+    case 'rmit':S.items.splice(+v,1);persist();renderAll();break;
+    case 'diff':if(v!==S.difficulty){S.difficulty=v;S.hp=Math.min(S.hp,maxHp());sys(`Difficulty is now ${DIFF[v].name}.`);note(`The player changed the difficulty to ${DIFF[v].name}.`);persist();renderAll()}break;
+    case 'brain':S.brain=v;persist();renderAll();break;
+    case 'revive':S.dead=false;S.hp=1;sys('Fate is not finished with you. You open your eyes with 1 HP.');note('The player died but was brought back with 1 HP. Describe how they return.');persist();renderAll();break;
+    case 'menu':{
+      showModal(`<h2>Menu</h2><p class="mute">Your game saves automatically in this browser. To keep it anywhere else, copy this save code and load it later from the title screen.</p>
+        <textarea id="code" rows="5" readonly aria-label="Save code">${esc(encode({...S,log:S.log.slice(-120)}))}</textarea>
+        <div class="btns"><button type="button" class="go" data-act="copy">Copy save code</button><button type="button" data-act="title">Title screen</button><button type="button" class="ghost" data-act="closem">Close</button></div><p id="copymsg" class="mute" aria-live="polite"></p>`);
+      break}
+    case 'copy':{const t=$('#code');try{await navigator.clipboard.writeText(t.value);$('#copymsg').textContent='Copied.'}catch{t.focus();t.select();$('#copymsg').textContent='Selected. Press Ctrl+C (or Cmd+C) to copy.'}break}
+    case 'closem':closeModal();break;
+    case 'title':ctl?.abort();persist();closeModal();S=null;$('#play').hidden=true;$('#setup').hidden=false;renderSaves();window.scrollTo(0,0);break;
+  }
+});
+renderSetup();renderSaves();
+}
+</script>
+</body>
+</html>
