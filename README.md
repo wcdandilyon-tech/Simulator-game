@@ -28,6 +28,16 @@ A text role-playing game where you describe any situation, play as anyone, and a
 - **Edit stats freely** / **Max out all** on the sheet whenever you want to be overpowered.
 - Start a message with **Ask the GM** `(OOC)` to ask the Game Master a question out of character.
 
+## Memory
+
+The Game Master remembers the whole story, however long it runs:
+
+- **Story bible:** every turn the GM records or updates the people, places, factions, items, secrets, promises and plot threads that matter. Every entry is sent with every turn and never expires.
+- **Turn notes:** a short note of every turn is kept. After 120 turns, the oldest 80 are condensed into a chapter recap that keeps every name, promise and unfinished thread, so the story stays within Claude's size limit without forgetting anything.
+- **Recent turns:** the last 20 turns are sent word for word.
+
+Open **Journal** on the character sheet to see what the GM remembers. Tap × to make it forget an entry that's wrong.
+
 ## Saving
 
 Games save automatically in your browser. **Menu → Copy save code** gives you a code you can paste into "Load a save code" on any device.

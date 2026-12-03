@@ -161,6 +161,13 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .addrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
 .addrow input{padding:8px 12px}
 .goaltxt{margin:0 0 6px;font-size:15px}
+.jr{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:8px}
+.jr summary{font-size:16px}
+.jr .ent{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:4px;padding:8px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4}
+.jr .ent b{display:block}
+.jr .ent button{min-height:36px;width:36px;padding:0;border:0;background:none;color:var(--mute)}
+.jr .ln{padding:6px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4}
+.jr .ln b{color:var(--vio)}
 .modal{position:fixed;inset:0;background:rgb(10 4 16/.62);display:grid;place-items:center;padding:16px;z-index:10}
 .mbox{background:var(--panel);border-radius:16px;max-width:540px;width:100%;padding:22px;max-height:90vh;overflow:auto;border:1px solid var(--line)}
 .mbox h2{font:800 24px var(--title);margin:0 0 10px}
@@ -365,7 +372,8 @@ let S=null;
 function persist(){
   if(!S)return;
   const all=allSaves();S.saved=Date.now();all[S.id]=S;
-  if(!store.set('anyworld.saves',all)){S.log=S.log.slice(-60);S.turns=S.turns.slice(-6);all[S.id]=S;store.set('anyworld.saves',all)}
+  if(!store.set('anyworld.saves',all)){S.log=S.log.slice(-200);all[S.id]=S;
+    if(!store.set('anyworld.saves',all)){S.log=S.log.slice(-60);S.turns=S.turns.slice(-10);all[S.id]=S;store.set('anyworld.saves',all)}}
 }
 const encode=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return 'AW1.'+btoa(s)};
 const decode=c=>{const s=atob(c.trim().replace(/^AW1\./,'').replace(/\s+/g,''));return JSON.parse(new TextDecoder().decode(Uint8Array.from(s,ch=>ch.charCodeAt(0))))};
@@ -423,7 +431,7 @@ $('#newgame').addEventListener('submit',e=>{
     abilities:$('#abil').value.split(/\n|,/).map(s=>s.trim()).filter(Boolean).slice(0,20),
     difficulty:D.diff,mature:D.mature,goal:nogoal?'':$('#goal').value.trim(),brain:D.brain,level:D.level,xp:0,
     stats:{...D.stats},train:{},points:0,gold:0,items:[],location:'',goalPct:0,goalDone:false,dead:false,hp:1,
-    log:[],mem:[],turns:[],suggestions:[],notes:[],turn:0,lastRoll:null};
+    log:[],mem:[],codex:{},chapters:[],turns:[],notes:[],turn:0,lastRoll:null};
   S.hp=maxHp();
   openGame(true);
 });
@@ -495,7 +503,12 @@ CONTENT RATING: ${RATING[S.mature?'on':'off'].gm}
 
 GOAL: ${S.goal?(S.goalDone?S.goal+' (ACHIEVED; the story now continues freely)':S.goal):'None. Free-roam sandbox: let the player go anywhere and do anything; offer hooks and interesting people, never force a plot.'}
 
-STORY SO FAR (one line per turn, oldest first):
+THE GM'S MEMORY OF THE WHOLE STORY. All of it is canon: stay consistent with every name, fact, promise, debt, injury, relationship and secret in it. Bring back earlier characters, consequences and unfinished threads when it makes sense. If anything conflicts, the most recent turns win.
+
+STORY BIBLE (current truth about every person, place, faction, item, secret and plot thread):
+${Object.keys(S.codex).length?Object.entries(S.codex).map(([k,v])=>`- ${k}: ${v}`).join('\n'):'(nothing yet)'}
+${S.chapters.length?`\nEARLIER CHAPTERS (condensed recaps, oldest first):\n${S.chapters.map((c,i)=>`Chapter ${i+1} (turns ${c.from}-${c.to}): ${c.text}`).join('\n\n')}\n`:''}
+STORY SO FAR (one line per turn${S.chapters.length?' since the last chapter':''}, oldest first; the latest turns follow in full):
 ${S.mem.length?S.mem.join('\n'):'(nothing yet)'}
 
 RULES FOR EVERY TURN
@@ -507,19 +520,21 @@ RULES FOR EVERY TURN
 - Enemies and the world act too. Damage the player takes goes in "hp" as a negative number; healing is positive.
 - XP: 0 for trivial actions, 5-20 for small wins or clever ideas, 25-60 for notable victories, 75-200 for major ones.
 - Power scales with stats: 10 is average, 18 is elite, 24+ is superhuman, 30 is godlike. Let a powerful character feel powerful while keeping the world reactive and interesting.
-- Keep continuity with the story so far, the items they carry and where they are. Notes under SINCE LAST TURN (training, resting, level ups, knockouts) really happened.
+- Keep continuity with your memory of the story, the items they carry and where they are. Notes under SINCE LAST TURN (training, resting, level ups, knockouts) really happened.
 
 FORMAT OF EVERY REPLY
 First the narration: ${S.brain==='fast'?'80-150':'100-200'} words, second person ("you"), present tense, vivid and concrete. Name NPCs and give them motives. No headings, no bullet lists, no markdown, no dice numbers (the game shows the roll). End on a moment where the player must decide what to do.
 NEVER offer, list, suggest or hint at choices or possible actions: no "you could...", no "will you X or Y?", no "options include". NPCs may make requests or demands in character, but never present the player with a menu. The player figures out what to do entirely on their own.
 Then a line containing only ${MARK} and after it one JSON object and nothing else:
-{"check":{"stat":"DEX","dc":13,"mode":"normal","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"abilities_add":[],"location":"Short place name","goal":0,"goal_done":false,"summary":"One sentence on what happened this turn."}
+{"check":{"stat":"DEX","dc":13,"mode":"normal","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"abilities_add":[],"location":"Short place name","goal":0,"goal_done":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
 - "check" is null when no roll was needed. "mode" is normal, advantage or disadvantage.
 - "goal" is how many percentage points closer the goal got this turn (0 to 30, negative for a setback); "goal_done" is true only when the goal is truly complete.
-- "abilities_add" only for genuinely new powers or skills the character gains in the story.`;
+- "abilities_add" only for genuinely new powers or skills the character gains in the story.
+- "summary" must capture everything that could matter later: who, what, where, and any promise, debt, injury, item, secret or decision.
+- "remember" updates the STORY BIBLE. Include an entry for every person, place, faction, item, secret, promise or plot thread that is new or changed this turn (none if nothing changed). Key = its name; value = everything currently true about it in 1-2 sentences, rewritten in full when it changes (it replaces the old entry). Use null to remove something that no longer matters.`;
 }
 function turnText(action,r1,r2,start){
-  if(start)return `START THE GAME. Write the opening scene: drop ${S.name} into the situation, show the world through their senses, introduce something that demands attention, and end on a choice. Set check to null and xp to 0. Give 1-4 fitting starting items in items_add, starting gold if money fits this world (else 0), and the location.\n\nCURRENT SHEET: ${sheetLine()}`;
+  if(start)return `START THE GAME. Write the opening scene: drop ${S.name} into the situation, show the world through their senses, introduce something that demands attention, and end on a choice. Set check to null and xp to 0. Give 1-4 fitting starting items in items_add, starting gold if money fits this world (else 0), and the location. Fill "remember" with the key people, places and threads you introduce.\n\nCURRENT SHEET: ${sheetLine()}`;
   return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.`;
 }
 
@@ -608,7 +623,7 @@ function entryEl(e){
   }
   return el;
 }
-function addLog(e){S.log.push(e);if(S.log.length>300)S.log=S.log.slice(-300);const el=entryEl(e);logEl.append(el);toBottom();return el}
+function addLog(e){S.log.push(e);if(S.log.length>2000)S.log=S.log.slice(-2000);const el=entryEl(e);logEl.append(el);toBottom();return el}
 function renderLog(){logEl.replaceChildren(...S.log.map(entryEl));toBottom()}
 
 /* ---------- turns ---------- */
@@ -652,10 +667,35 @@ function applyState(st,r1,r2,entry){
     S.goalPct=clamp(S.goalPct+clamp(Math.round(+st.goal||0),-30,30),0,100);
     if(st.goal_done===true||S.goalPct>=100){S.goalPct=100;S.goalDone=true;sys(`Goal complete: ${S.goal} The story can keep going as long as you like.`)}
   }
-  if(st.summary)S.mem.push(`Turn ${S.turn}: ${String(st.summary).slice(0,240)}`);
-  S.mem=S.mem.slice(-80);
+  if(st.summary)S.mem.push(`Turn ${S.turn}: ${String(st.summary).slice(0,400)}`);
+  remember(st.remember);
   if(S.hp<=0&&!S.dead)knockedDown();
   return !!entry.roll;
+}
+function remember(rm){
+  let pairs=[];
+  if(Array.isArray(rm))pairs=rm.map(x=>{const t=String(x),i=t.indexOf(':');return i>0?[t.slice(0,i),t.slice(i+1)]:null}).filter(Boolean);
+  else if(rm&&typeof rm==='object')pairs=Object.entries(rm);
+  for(const [k0,v] of pairs.slice(0,40)){
+    const k=String(k0).trim().slice(0,60);if(!k)continue;
+    const ek=Object.keys(S.codex).find(x=>x.toLowerCase()===k.toLowerCase())||k;
+    if(v==null||String(v).trim()==='')delete S.codex[ek];
+    else S.codex[ek]=String(v).trim().slice(0,400);
+  }
+  const keys=Object.keys(S.codex);
+  if(keys.length>400)for(const k of keys.slice(0,keys.length-400))delete S.codex[k];
+}
+async function compact(g,force){
+  if(!aiOn)return;
+  if(!(g.mem.length>120||(force&&g.mem.length>20)))return;
+  const chunk=g.mem.slice(0,force?g.mem.length-20:80);
+  try{
+    const {text}=await sample(`You keep the records for a role-playing game. Condense these turn-by-turn notes into one chapter recap of 200-350 words. Keep every name, place, faction, promise, debt, injury, item, secret, decision and unresolved thread; drop only filler. Plain prose, past tense, no headings, no lists.\n\nWORLD: ${g.world}\nPLAYER CHARACTER: ${g.name}\n\nNOTES:\n${chunk.join('\n')}`,{modelTier:'quick',cache:false});
+    const n=x=>(String(x).match(/^Turn (\d+)/)||[])[1]||'?';
+    g.chapters.push({from:n(chunk[0]),to:n(chunk[chunk.length-1]),text:String(text).trim().slice(0,5000)});
+    g.mem.splice(0,chunk.length);g.needCompact=false;
+    if(S===g)persist();
+  }catch{/* keep the notes and try again next turn */}
 }
 async function takeTurn(action,o={}){
   if(busy||!S||S.dead)return;
@@ -670,8 +710,12 @@ async function takeTurn(action,o={}){
   try{
     let raw;
     if(aiOn){
+      if(S.mem.length>120||S.needCompact){temp.querySelector('span').textContent='The Game Master is reviewing the story so far…';await compact(game,!!S.needCompact);if(S!==game)return}
       ctl=new AbortController();
-      const msgs=[{role:'user',content:rulesText()},...S.turns.slice(-12),{role:'user',content:cur}];
+      const rules=rulesText();let recent=S.turns.slice(-40);
+      const size=()=>rules.length+cur.length+recent.reduce((a,m)=>a+m.content.length,0);
+      while(recent.length>4&&size()>190000)recent=recent.slice(2);
+      const msgs=[{role:'user',content:rules},...recent,{role:'user',content:cur}];
       const res=await sample(msgs,{modelTier:BRAIN[S.brain].tier,cache:false,signal:ctl.signal,onText:({text})=>{
         const stick=nearBottom();let t=text;const i=t.indexOf(MARK);
         t=(i>=0?t.slice(0,i):t).replace(/#+[A-Z]*\s*$/,'');
@@ -686,7 +730,7 @@ async function takeTurn(action,o={}){
     const {narr,st}=parseReply(raw);
     temp.remove();
     S.turn++;
-    S.turns.push({role:'user',content:cur},{role:'assistant',content:raw});S.turns=S.turns.slice(-16);
+    S.turns.push({role:'user',content:cur},{role:'assistant',content:raw});S.turns=S.turns.slice(-40);
     if(!start&&!/^\(ooc\)/i.test(action))S.notes=[];
     const rolled=applyState(st,r1,r2,{t:'gm',text:narr||'…'});
     persist();setBusy(false);renderAll(rolled);
@@ -702,10 +746,10 @@ async function takeTurn(action,o={}){
       aiOn=false;renderAiStat();sys('Claude access is not available here, so the basic offline Game Master takes over. Reload the page to be asked again.');
       return takeTurn(action,{start,r1,r2,retry:true});
     }
-    if(code==='prompt_too_large'){S.turns=S.turns.slice(-4);S.mem=S.mem.slice(-30)}
+    if(code==='prompt_too_large'){S.turns=S.turns.slice(-4);S.needCompact=true}
     const msg={rate_limited:'Claude is busy or your usage limit was reached. Wait a little, then retry.',session_expired:'Your Claude session expired. Sign in again, then retry.',
       refused:'The Game Master would not narrate that. Try a different action.',empty_completion:'The Game Master went quiet. Try rephrasing your action.',
-      prompt_too_large:'The story got too long to send, so older turns were trimmed. Retry now.'}[code]||'The connection to the Game Master dropped. Retry when ready.';
+      prompt_too_large:'The story got too long to send at once. The Game Master will condense older turns into a chapter recap when you retry.'}[code]||'The connection to the Game Master dropped. Retry when ready.';
     retryInfo={action,start,r1,r2};
     const el=document.createElement('div');el.className='e err';
     el.innerHTML=`<span>${esc(msg)}</span><button type="button" class="go" data-act="retry">Retry</button>`;
@@ -749,6 +793,8 @@ function renderSheet(){
     <h3>Goal ${S.goal?`<small>${S.goalPct}%</small>`:''}</h3>
     ${S.goal?`<p class="goaltxt">${esc(S.goal)}${S.goalDone?' <b>Complete!</b>':''}</p><div class="trk"><i style="width:${S.goalPct}%"></i></div>`:`<p class="empty">Free roam. No goal set.</p>`}
     <form class="addrow" data-form="goal" style="margin-top:10px"><input placeholder="${S.goal?'Change the goal':'Set a goal'}" maxlength="300" aria-label="Goal"><button type="submit">Set</button></form>
+    <h3>Journal <small>what the GM remembers</small></h3>
+    ${journal()}
     <h3>Difficulty</h3>
     <div class="seg">${Object.entries(DIFF).map(([k,d])=>`<button type="button" data-act="diff" data-v="${k}" aria-pressed="${k===S.difficulty}">${d.name}</button>`).join('')}</div>
     <p class="mute" style="font-size:15px;margin:8px 0 0">${esc(DIFF[S.difficulty].blurb)}</p>
@@ -759,6 +805,14 @@ function renderSheet(){
     <div class="seg">${Object.entries(BRAIN).map(([k,b])=>`<button type="button" data-act="brain" data-v="${k}" aria-pressed="${k===S.brain}">${b.name}</button>`).join('')}</div>
     <p class="mute" style="font-size:15px;margin:8px 0 0">${aiOn?esc(BRAIN[S.brain].blurb):'Offline Game Master in use. Open this page inside Claude for the AI storyteller.'}</p>`;
   justRolled=false;
+}
+const jrOpen={};
+document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.j)jrOpen[e.target.dataset.j]=e.target.open},true);
+function journal(){
+  const ents=Object.entries(S.codex);
+  const lines=[...S.chapters.map((c,i)=>`<div class="ln"><b>Chapter ${i+1} · turns ${esc(c.from)} to ${esc(c.to)}</b><br>${esc(c.text)}</div>`),...S.mem.map(l=>{const m=l.match(/^(Turn \d+):\s*(.*)$/s);return `<div class="ln">${m?`<b>${esc(m[1])}</b> ${esc(m[2])}`:esc(l)}</div>`})];
+  return `<details class="jr" data-j="bible"${jrOpen.bible?' open':''}><summary>People, places and plots (${ents.length})</summary>${ents.length?ents.map(([k,v],i)=>`<div class="ent"><div><b>${esc(k)}</b>${esc(v)}</div><button type="button" data-act="rmmem" data-v="${i}" aria-label="Forget ${esc(k)}">×</button></div>`).join(''):'<p class="empty" style="padding-bottom:10px">Nothing recorded yet.</p>'}</details>
+  <details class="jr" data-j="story"${jrOpen.story?' open':''}><summary>Story so far (${S.turn} turns)</summary>${lines.length?lines.join(''):'<p class="empty" style="padding-bottom:10px">The story has not started yet.</p>'}</details>`;
 }
 function renderCompose(){
   $('#act').hidden=S.dead;document.querySelector('.quick').hidden=S.dead;
@@ -772,6 +826,8 @@ function renderAll(rolled){
   justRolled=!!rolled;renderSheet();renderCompose();
 }
 function openGame(fresh){
+  if(!S.codex||typeof S.codex!=='object'||Array.isArray(S.codex))S.codex={};
+  if(!Array.isArray(S.chapters))S.chapters=[];
   $('#setup').hidden=true;$('#play').hidden=false;
   editMode=false;renderLog();renderAll();persist();
   if(fresh||!S.log.some(e=>e.t==='gm'))takeTurn('',{start:true});
@@ -823,7 +879,7 @@ document.addEventListener('click',async e=>{
       break}
     case 'import':{
       try{const g=decode($('#imp').value);if(!g||typeof g.world!=='string'||!g.stats)throw 0;
-        g.id=g.id||'g'+Date.now().toString(36);for(const k of ['log','mem','turns','suggestions','notes','items','abilities'])if(!Array.isArray(g[k]))g[k]=[];
+        g.id=g.id||'g'+Date.now().toString(36);for(const k of ['log','mem','turns','notes','items','abilities','chapters'])if(!Array.isArray(g[k]))g[k]=[];
         g.train=g.train||{};S=g;openGame(false)}
       catch{$('#impmsg').textContent='That code did not work. Copy the whole code, starting with AW1.'}
       break}
@@ -853,12 +909,13 @@ document.addEventListener('click',async e=>{
     case 'gold':S.gold+=100;persist();renderAll();break;
     case 'rmab':S.abilities.splice(+v,1);persist();renderAll();break;
     case 'rmit':S.items.splice(+v,1);persist();renderAll();break;
+    case 'rmmem':{const k=Object.keys(S.codex)[+v];if(k!==undefined){delete S.codex[k];persist();renderSheet()}break}
     case 'diff':if(v!==S.difficulty){S.difficulty=v;S.hp=Math.min(S.hp,maxHp());sys(`Difficulty is now ${DIFF[v].name}.`);note(`The player changed the difficulty to ${DIFF[v].name}.`);persist();renderAll()}break;
     case 'brain':S.brain=v;persist();renderAll();break;
     case 'revive':S.dead=false;S.hp=1;sys('Fate is not finished with you. You open your eyes with 1 HP.');note('The player died but was brought back with 1 HP. Describe how they return.');persist();renderAll();break;
     case 'menu':{
       showModal(`<h2>Menu</h2><p class="mute">Your game saves automatically in this browser. To keep it anywhere else, copy this save code and load it later from the title screen.</p>
-        <textarea id="code" rows="5" readonly aria-label="Save code">${esc(encode({...S,log:S.log.slice(-120)}))}</textarea>
+        <textarea id="code" rows="5" readonly aria-label="Save code">${esc(encode({...S,log:S.log.slice(-300)}))}</textarea>
         <div class="btns"><button type="button" class="go" data-act="copy">Copy save code</button><button type="button" data-act="title">Title screen</button><button type="button" class="ghost" data-act="closem">Close</button></div><p id="copymsg" class="mute" aria-live="polite"></p>`);
       break}
     case 'copy':{const t=$('#code');try{await navigator.clipboard.writeText(t.value);$('#copymsg').textContent='Copied.'}catch{t.focus();t.select();$('#copymsg').textContent='Selected. Press Ctrl+C (or Cmd+C) to copy.'}break}
