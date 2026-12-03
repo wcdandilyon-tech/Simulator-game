@@ -172,6 +172,17 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .sk .meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin-top:4px}
 .sk .meta button{min-height:32px;padding:0 10px;font-size:13px}
 .e.skill{border:1.5px solid var(--vio);border-style:solid;color:var(--ink);font-weight:500}
+.e.foe{border:1.5px solid var(--die);border-style:solid;color:var(--ink);font-weight:500}
+.foes{display:grid;gap:8px}
+.fcard{border:1px solid var(--line);border-left:4px solid var(--die);border-radius:12px;padding:8px 12px 10px}
+.fcard .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fcard .top b{font-size:16px;overflow-wrap:anywhere}
+.fcard .lv{margin-left:auto;font:800 15px var(--title);color:var(--bad);white-space:nowrap}
+.nem{font-size:12px;font-weight:800;color:#fff;background:var(--die);border-radius:999px;padding:2px 8px}
+.fcard .fm{font-size:13px;color:var(--mute);margin-top:2px}
+.fcard p{margin:6px 0 0;font-size:15px;line-height:1.35}
+.fcard ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.35}
+.fcard .rm{min-height:32px;padding:0 10px;font-size:13px;margin-top:6px}
 .jr{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:8px}
 .jr summary{font-size:16px}
 .jr .ent{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:4px;padding:8px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4}
@@ -362,6 +373,11 @@ const KINDS=[['ambush','an ambush or sudden attack'],['hazard','a dangerous envi
   ['loss','a loss: gear breaks, supplies run out, money or an item is stolen'],['rival','a rival or nemesis making a move against the player'],
   ['powerful foe','a foe or force clearly stronger than the player'],['affliction','an injury, illness, curse or malfunction that weakens the player'],
   ['hostage','someone or something the player cares about put in danger'],['outlaw','an accusation, bounty, law or faction turning against the player']];
+const TIERS=['minion','regular','elite','boss'];
+const TIERB={minion:-3,regular:0,elite:2,boss:4},TIERM={minion:.6,regular:1,elite:1.3,boss:1.7};
+const DOFF={easy:-2,medium:0,hard:2},GROW={easy:1,medium:2,hard:3},LEAD={easy:2,medium:4,hard:6};
+const ADAPT_AT={easy:3,medium:2,hard:1},ADAPT_MAX={easy:2,medium:3,hard:5},RETURN_P={easy:.25,medium:.4,hard:.6};
+const FSTAT={active:'Fighting you',fled:'Escaped',defeated:'Beaten, still alive',dead:'Dead',ally:'No longer an enemy'};
 const SEV={minor:'an inconvenience or a small fight',serious:'real danger or a real cost',deadly:'something that could kill the character or cost them something irreplaceable'};
 const BRAIN={fast:{tier:'quick',name:'Fast',blurb:'Answers in a few seconds. Great for quick play.'},
   smart:{tier:'default',name:'Smart',blurb:'Richer story and sharper rules. About 10 to 40 seconds a turn.'},
@@ -453,7 +469,7 @@ $('#newgame').addEventListener('submit',e=>{
   const nogoal=$('#nogoal').checked;
   S={v:1,id:'g'+Date.now().toString(36),created:Date.now(),world,
     name:$('#cname').value.trim()||'The Stranger',who:$('#who').value.trim(),
-    skills:[],style:{},startSkills:$('#abil').value.split(/\n|,/).map(s=>s.trim()).filter(Boolean).slice(0,20),
+    skills:[],style:{},foes:[],startSkills:$('#abil').value.split(/\n|,/).map(s=>s.trim()).filter(Boolean).slice(0,20),
     difficulty:D.diff,mature:D.mature,goal:nogoal?'':$('#goal').value.trim(),brain:D.brain,level:D.level,xp:0,
     stats:{...D.stats},train:{},points:0,gold:0,items:[],location:'',goalPct:0,goalDone:false,dead:false,hp:1,
     log:[],mem:[],codex:{},chapters:[],turns:[],notes:[],turn:0,lastRoll:null};
@@ -495,6 +511,92 @@ function learnSkill(x){
   if(k.stat&&S.style[k.stat])S.style[k.stat].n=0;
   else{const top=STATS.filter(s=>S.style[s]).sort((a,b)=>S.style[b].n-S.style[a].n)[0];if(top)S.style[top].n=0}
   return true;
+}
+const foeGuide=t=>Math.max(1,S.level+(TIERB[t]??0)+DOFF[S.difficulty]);
+const foeCap=f=>foeGuide(f.tier)+LEAD[S.difficulty]+(f.nemesis?2:0);
+const foeUp=(f,n)=>Math.max(f.level,Math.min(f.level+n,foeCap(f)));
+const foeDC=f=>clamp(10+Math.floor(f.level/3)+({minion:-2,regular:0,elite:1,boss:3}[f.tier]||0)+(f.nemesis?1:0)+({easy:-2,medium:0,hard:2}[S.difficulty]),5,35);
+function foeHit(f){
+  const [b0,b1]=DIFF[S.difficulty].dmg.split('-').map(Number),m=(1+(S.level-1)*.12)*(TIERM[f.tier]||1)*(1+.05*clamp(f.level-S.level,-6,8))*(f.nemesis?1.1:1);
+  const top=Math.max(b1,Math.round(maxHp()*{easy:.3,medium:.45,hard:.6}[S.difficulty])),hi=Math.min(top,Math.max(1,Math.round(b1*m)));
+  return [Math.min(hi,Math.max(1,Math.round(b0*m))),hi];
+}
+function findFoe(name){
+  const n=String(name||'').trim().toLowerCase();if(!n||!S.foes)return null;
+  return S.foes.find(f=>f.name.toLowerCase()===n)||S.foes.find(f=>{const m=f.name.toLowerCase();return (n.length>3&&m.includes(n))||(m.length>3&&n.includes(m))})||null;
+}
+const foeOrder=(a,b)=>((b.status==='active')-(a.status==='active'))||(b.nemesis-a.nemesis)||(b.seen-a.seen);
+function foesForPrompt(){
+  const list=S.foes.filter(f=>f.status!=='ally').sort((a,b)=>((a.status==='dead')-(b.status==='dead'))||foeOrder(a,b)).slice(0,25);
+  if(!list.length)return '(none yet)';
+  return list.map(f=>{
+    if(f.status==='dead')return `- ${f.name} (dead)`;
+    const [lo,hi]=foeHit(f);
+    return `- ${f.name} (${f.tier}, level ${f.level}${f.nemesis?', NEMESIS':''}, ${f.status}; DC ${foeDC(f)} to beat, hits for ${lo}-${hi})${f.desc?': '+f.desc:''}${f.counters.length?` Counters: ${f.counters.map(c=>`${c.skill} (${c.counter})`).join('; ')}.`:''}`;
+  }).join('\n');
+}
+function repLine(){
+  const top=S.skills.filter(k=>k.rank>=3).sort((a,b)=>b.rank-a.rank).slice(0,3).map(k=>k.name);
+  if(!top.length)return '';
+  return `- REPUTATION: the player is known for ${top.join(', ')}. ${S.difficulty==='easy'?'Few enemies prepare for it.':'Dangerous new enemies (elite and up) may come prepared for these.'}\n`;
+}
+function adaptDue(){
+  const out=[];
+  for(const f of S.foes||[]){
+    if(f.status==='dead'||f.status==='ally'||f.counters.length>=ADAPT_MAX[S.difficulty])continue;
+    for(const [sk,n] of Object.entries(f.saw||{}))
+      if(n>=ADAPT_AT[S.difficulty]&&findSkill(sk)&&!f.counters.some(c=>c.skill.toLowerCase()===sk.toLowerCase()))out.push({foe:f.name,skill:sk,n});
+  }
+  return out.slice(0,2);
+}
+function trackFoes(list,used){
+  if(!Array.isArray(list))return;
+  for(const x of list.slice(0,8)){
+    if(!x||typeof x!=='object')continue;
+    const name=String(x.name||'').trim().slice(0,60);if(!name)continue;
+    const t0=String(x.tier||'').toLowerCase(),tier=TIERS.includes(t0)?t0:null;
+    const s0=String(x.status||'').toLowerCase(),status=FSTAT[s0]?s0:'active';
+    let f=findFoe(name);
+    if(!f){
+      if(status==='ally')continue;
+      const nt=tier||'regular',g=foeGuide(nt),lv=Number.isFinite(+x.level)?clamp(Math.round(+x.level),Math.max(1,g-2),g+2):g;
+      f={name,desc:String(x.desc||'').trim().slice(0,160),tier:nt,level:lv,status,met:S.turn,seen:S.turn,survived:0,nemesis:false,saw:{},counters:[]};
+      S.foes.push(f);if(S.foes.length>80)S.foes.splice(S.foes.findIndex(z=>z.status==='dead'||z.status==='ally')>=0?S.foes.findIndex(z=>z.status==='dead'||z.status==='ally'):0,1);
+      addLog({t:'foe',text:`New enemy: ${name} (${nt}, level ${lv}).`});
+    }else{
+      const away=S.turn-f.seen;
+      if(away>=5&&f.status!=='dead'&&status==='active'){
+        const nl=Math.max(foeUp(f,Math.floor(away/10)),Math.min(foeGuide(f.tier)+(f.nemesis?2:0),foeCap(f)));
+        if(nl>f.level){addLog({t:'foe',text:`${f.name} is back, and stronger: level ${f.level} → ${nl}.`});f.level=nl}
+      }
+      if(x.desc)f.desc=String(x.desc).trim().slice(0,160);
+      if(tier&&TIERS.indexOf(tier)>TIERS.indexOf(f.tier)){f.tier=tier;addLog({t:'foe',text:`${f.name} is now a ${tier}.`})}
+      if((status==='fled'||status==='defeated')&&f.status==='active'){
+        f.survived++;
+        if(f.survived>=2&&!f.nemesis)f.nemesis=true;
+        const nl=foeUp(f,GROW[S.difficulty]+(f.nemesis&&f.survived===2?2:0));
+        addLog({t:'foe',text:`${f.name} ${status==='fled'?'escaped':'was beaten but survived'}. ${nl>f.level?`They will be back stronger: level ${f.level} → ${nl}.`:'They will be back, and they will remember.'}`});f.level=nl;
+        if(f.nemesis&&f.survived===2)addLog({t:'foe',text:`${f.name} has become your nemesis.`});
+      }
+      if(status==='dead'&&f.status!=='dead')addLog({t:'foe',text:`${f.name} is gone for good.`});
+      if(status==='ally'&&f.status!=='ally')addLog({t:'foe',text:`${f.name} is no longer your enemy.`});
+      f.status=status;
+    }
+    f.seen=S.turn;
+    if(status==='active')for(const k of used)f.saw[k.name]=(f.saw[k.name]||0)+1;
+  }
+}
+function applyAdapt(list){
+  if(!Array.isArray(list))return;
+  for(const a of list.slice(0,3)){
+    if(!a||typeof a!=='object')continue;
+    const f=findFoe(a.foe),k=findSkill(a.skill),c=String(a.counter||'').trim().slice(0,140);
+    if(!f||!c||f.status==='dead')continue;
+    const sk=k?k.name:String(a.skill||'').trim().slice(0,60);if(!sk)continue;
+    const ex=f.counters.find(z=>z.skill.toLowerCase()===sk.toLowerCase());
+    if(ex)ex.counter=c;else{if(f.counters.length>=ADAPT_MAX[S.difficulty])continue;f.counters.push({skill:sk,counter:c})}
+    addLog({t:'foe',text:`${f.name} adapted to your ${sk}: ${c}`});
+  }
 }
 function skillMilestone(){
   if(S.turn-(S.lastSkillTurn||0)<4)return null;
@@ -558,7 +660,12 @@ function pressure(){
   const r=Math.random()*100,[a,b]=P.sev,sev=r<a?'minor':r<a+b?'serious':'deadly';
   let k=S.forceChallenge==='rest'?KINDS[0]:pick(KINDS);
   for(let i=0;i<6&&!forced&&k[0]===S.lastKind;i++)k=pick(KINDS);
-  return {sev,kind:k[0],desc:k[1],escalate:escalate&&!due};
+  let foe=null;
+  if(due){
+    const back=(S.foes||[]).filter(f=>f.status==='fled'||f.status==='defeated').sort((a,b)=>(b.nemesis-a.nemesis)||(b.level-a.level));
+    if(back.length&&Math.random()<RETURN_P[S.difficulty])foe=(Math.random()<.6?back[0]:pick(back)).name;
+  }
+  return {sev,kind:k[0],desc:k[1],escalate:escalate&&!due,foe};
 }
 
 /* ---------- prompt building ---------- */
@@ -610,6 +717,13 @@ CHALLENGES AND PRESSURE (${d.name}): ${d.press}
 - Set "challenge": true when this turn introduced a new threat or complication, or the player is still in the middle of one (a fight, chase, disaster or standoff).
 - Keep continuity with your memory of the story, the items they carry and where they are. Notes under SINCE LAST TURN (training, resting, level ups, knockouts) really happened.
 
+ENEMIES LEVEL UP AND ADAPT
+- Enemy level guide right now: minion ${foeGuide('minion')}, regular ${foeGuide('regular')}, elite ${foeGuide('elite')}, boss ${foeGuide('boss')}. New enemies start near these levels. Enemies who survive come back stronger, and they keep growing while they are away.
+- Each known enemy below lists its level, the DC for the player's checks against it, and how hard it hits. Use those numbers.
+- Enemies remember how the player fought them. When the player uses a skill against an enemy that has a counter to it, that check has disadvantage unless the player finds a genuinely new angle around the counter. Survivors come back with new gear, allies, tactics or tricks aimed at the player's favorite skills.
+${repLine()}KNOWN ENEMIES (${S.foes.length?'most relevant first':'none yet'}):
+${foesForPrompt()}
+
 SKILLS GROW FROM WHAT THE PLAYER DOES
 - List every ARSENAL skill the player actively used this turn in "skills_used" (exact names). Skills rank up with use; higher ranks should feel clearly stronger in the story.
 - When the player does something repeatedly, inventively, or pulls off something remarkable through a particular approach, they learn a new skill that captures it, in "skills_learned". Name it in this world's style and base it on what they actually did (constant sneaking might become "Shadow Step"; talking enemies down might become "Peacemaker's Voice"; surviving poison after poison might become "Iron Gut").
@@ -619,9 +733,11 @@ FORMAT OF EVERY REPLY
 First the narration: ${S.brain==='fast'?'80-150':'100-200'} words, second person ("you"), present tense, vivid and concrete. Name NPCs and give them motives. No headings, no bullet lists, no markdown, no dice numbers (the game shows the roll). End on a moment where the player must decide what to do.
 NEVER offer, list, suggest or hint at choices or possible actions: no "you could...", no "will you X or Y?", no "options include". NPCs may make requests or demands in character, but never present the player with a menu. The player figures out what to do entirely on their own.
 Then a line containing only ${MARK} and after it one JSON object and nothing else:
-{"check":{"stat":"DEX","dc":13,"mode":"normal","skill":"Parkour","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"skills_used":["Parkour"],"skills_learned":[],"location":"Short place name","goal":0,"goal_done":false,"challenge":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
+{"check":{"stat":"DEX","dc":13,"mode":"normal","skill":"Parkour","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"skills_used":["Parkour"],"skills_learned":[],"foes":[{"name":"Dutch","tier":"elite","status":"active","level":4,"desc":"Leader of the bridge gang."}],"adapt":[],"location":"Short place name","goal":0,"goal_done":false,"challenge":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
 - "check" is null when no roll was needed. "mode" is normal, advantage or disadvantage.
 - "goal" is how many percentage points closer the goal got this turn (0 to 30, negative for a setback); "goal_done" is true only when the goal is truly complete.
+- "foes" lists every enemy involved this turn, using exact names for known ones: tier minion, regular, elite or boss; status "active" (present and hostile), "fled" (escaped), "defeated" (beaten but alive), "dead", or "ally" (no longer an enemy). A nameless group can be one entry ("Bridge gang thugs"). Empty when no enemies are involved.
+- "adapt" is a list of {"foe":"Dutch","skill":"Parkour","counter":"Rooftop sharpshooters now watch every gap."} for each enemy that develops a counter to one of the player's skills. Always include one for every ADAPTATION DUE.
 - "skill" in check is the exact ARSENAL skill name that applied, or null. "skills_learned" is a list of {"name":"Shadow Step","desc":"One sentence on what it lets them do.","stat":"DEX"}, usually empty.
 - "summary" must capture everything that could matter later: who, what, where, and any promise, debt, injury, item, secret or decision.
 - "remember" updates the STORY BIBLE. Include an entry for every person, place, faction, item, secret, promise or plot thread that is new or changed this turn (none if nothing changed). Key = its name; value = everything currently true about it in 1-2 sentences, rewritten in full when it changes (it replaces the old entry). Use null to remove something that no longer matters.`;
@@ -630,10 +746,12 @@ function turnText(action,r1,r2,start,pr){
   if(start)return `START THE GAME. Write the opening scene: drop ${S.name} into the situation, show the world through their senses, introduce something that demands attention, and end on a choice. ${DIFF[S.difficulty].open} Set check to null and xp to 0. Give 1-4 fitting starting items in items_add, starting gold if money fits this world (else 0), and the location. Fill "remember" with the key people, places and threads you introduce.\n\nCURRENT SHEET: ${sheetLine()}`;
   const ch=!pr?'':pr.escalate
     ?`\nESCALATE (${pr.sev}): the player is already in trouble. After resolving their action, make the situation worse in a new way: ${pr.desc}.`
-    :`\nCHALLENGE DUE (${pr.sev}): after resolving the player's action, a new challenge hits: ${pr.desc}. Fit it to this world and the story so far, and bring back an earlier enemy or unfinished thread if one fits.${pr.sev==='deadly'?' It must seriously threaten the character\'s life or something they care about.':''}`;
+    :`\nCHALLENGE DUE (${pr.sev}): after resolving the player's action, a new challenge hits: ${pr.desc}. Fit it to this world and the story so far, and bring back an earlier enemy or unfinished thread if one fits.${pr.sev==='deadly'?' It must seriously threaten the character\'s life or something they care about.':''}${pr.foe&&findFoe(pr.foe)&&findFoe(pr.foe).status!=='dead'?` Bring back ${pr.foe}: they are stronger now and come prepared for the player's favorite tricks.`:''}`;
+  const ad=/^\(ooc\)/i.test(action)?[]:adaptDue();
+  const at=ad.length?`\nADAPTATION DUE: ${ad.map(a=>`${a.foe} has now seen the player's ${a.skill} ${a.n} time${a.n>1?'s':''}`).join('; ')}. Give each a specific counter to that skill (a tactic, gear, terrain, allies or magic) that fits the world, record it in "adapt", and if they are present, show it in action now.`:'';
   const ms=/^\(ooc\)/i.test(action)?null:skillMilestone();
   const sm=ms?`\nSKILL MILESTONE: the player keeps relying on ${SNAME[ms.stat]} (${ms.n} checks since their last new skill), for example: "${ms.acts.join('"; "')}". If they have shown a consistent way of doing things, award ONE new skill in skills_learned that captures it. Do not duplicate a skill they already have.`:'';
-  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.${ch}${sm}`;
+  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.${ch}${at}${sm}`;
 }
 
 /* ---------- offline Game Master ---------- */
@@ -736,7 +854,7 @@ function rollChip(r){
 function entryEl(e){
   const el=document.createElement('div');el.className='e '+e.t;
   if(e.t==='you'){const p=document.createElement('p');p.textContent=e.text;el.append(p)}
-  else if(e.t==='sys'||e.t==='skill'){el.className='e sys'+(e.t==='skill'?' skill':'');el.textContent=e.text}
+  else if(e.t==='sys'||e.t==='skill'||e.t==='foe'){el.className='e sys'+(e.t!=='sys'?' '+e.t:'');el.textContent=e.text}
   else{
     if(e.roll)el.insertAdjacentHTML('afterbegin',rollChip(e.roll));
     const body=document.createElement('div');setParas(body,e.text);el.append(body);
@@ -787,6 +905,7 @@ function applyState(st,r1,r2,entry,action){
   for(const k of usedN)useSkill(k);
   const learned=[...(Array.isArray(st.skills_learned)?st.skills_learned:[]),...strList(st.abilities_add,1)];
   for(const x of learned)if(learnSkill(x))break;
+  trackFoes(st.foes,usedN);applyAdapt(st.adapt);
   if(st.location)S.location=String(st.location).slice(0,60);
   const xp=clamp(Math.round((+st.xp||0)*(DIFF[S.difficulty].xp||1)),0,800);if(xp)gainXP(xp);
   const dh=Math.round(+st.hp||0);if(dh)S.hp=Math.min(maxHp(),S.hp+dh);
@@ -919,6 +1038,8 @@ function renderSheet(){
     ${editMode?`<div class="btns"><button type="button" data-act="lvl" data-d="-1">Level −</button><button type="button" data-act="lvl" data-d="1">Level +</button><button type="button" data-act="heal">Full heal</button><button type="button" data-act="gold">+100 gold</button></div>`:''}
     <h3>Arsenal <small>grows from what you do</small></h3>
     ${arsenal()}
+    <h3>Enemies <small>they level up and adapt</small></h3>
+    ${foesView()}
     <h3>Inventory</h3>${tags(S.items,'rmit')}
     <form class="addrow" data-form="it"><input placeholder="Add an item" maxlength="60" aria-label="New item"><button type="submit">Add</button></form>
     <h3>Goal ${S.goal?`<small>${S.goalPct}%</small>`:''}</h3>
@@ -939,6 +1060,17 @@ function renderSheet(){
 }
 const jrOpen={};
 document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.j)jrOpen[e.target.dataset.j]=e.target.open},true);
+function foesView(){
+  const live=S.foes.filter(f=>f.status!=='dead'&&f.status!=='ally').sort(foeOrder),gone=S.foes.filter(f=>f.status==='dead'||f.status==='ally');
+  if(!S.foes.length)return '<p class="empty">No enemies yet. The ones who survive you will remember.</p>';
+  const card=f=>{const [lo,hi]=foeHit(f);return `<div class="fcard"><div class="top"><b>${esc(f.name)}</b>${f.nemesis?'<span class="nem">Nemesis</span>':''}<span class="lv">Lv ${esc(f.level)}</span></div>
+    <div class="fm">${cap(f.tier)} · ${FSTAT[f.status]} · DC ${foeDC(f)} to beat · hits for ${lo}-${hi}</div>
+    ${f.desc?`<p>${esc(f.desc)}</p>`:''}
+    ${f.counters.length?`<ul>${f.counters.map(c=>`<li><b>Counters your ${esc(c.skill)}:</b> ${esc(c.counter)}</li>`).join('')}</ul>`:''}
+    ${editMode?`<button type="button" class="rm" data-act="rmfoe" data-v="${esc(f.name)}">Remove</button>`:''}</div>`};
+  return `<div class="foes">${live.map(card).join('')||'<p class="empty">No active enemies right now.</p>'}</div>
+    ${gone.length?`<details class="jr"><summary>Gone or no longer enemies (${gone.length})</summary>${gone.map(f=>`<div class="ln"><b>${esc(f.name)}</b> ${FSTAT[f.status]} · was level ${esc(f.level)}</div>`).join('')}</details>`:''}`;
+}
 function arsenal(){
   if(!S.skills.length)return '<p class="empty">No skills yet. Keep playing: what you do will teach you new ones.</p>';
   return `<div class="ars">${S.skills.map((k,i)=>{
@@ -972,6 +1104,7 @@ function openGame(fresh){
   if(!Array.isArray(S.chapters))S.chapters=[];
   if(!Array.isArray(S.skills)){S.skills=(Array.isArray(S.abilities)?S.abilities:[]).map(n=>mkSkill(n,'start'));delete S.abilities}
   if(!S.style||typeof S.style!=='object')S.style={};
+  if(!Array.isArray(S.foes))S.foes=[];
   $('#setup').hidden=true;$('#play').hidden=false;
   editMode=false;renderLog();renderAll();persist();
   if(fresh||!S.log.some(e=>e.t==='gm'))takeTurn('',{start:true});
@@ -1022,7 +1155,7 @@ document.addEventListener('click',async e=>{
       break}
     case 'import':{
       try{const g=decode($('#imp').value);if(!g||typeof g.world!=='string'||!g.stats)throw 0;
-        g.id=g.id||'g'+Date.now().toString(36);for(const k of ['log','mem','turns','notes','items','chapters'])if(!Array.isArray(g[k]))g[k]=[];
+        g.id=g.id||'g'+Date.now().toString(36);for(const k of ['log','mem','turns','notes','items','chapters','foes'])if(!Array.isArray(g[k]))g[k]=[];
         g.train=g.train||{};S=g;openGame(false)}
       catch{$('#impmsg').textContent='That code did not work. Copy the whole code, starting with AW1.'}
       break}
@@ -1051,6 +1184,7 @@ document.addEventListener('click',async e=>{
     case 'heal':S.hp=maxHp();persist();renderAll();break;
     case 'gold':S.gold+=100;persist();renderAll();break;
     case 'rmskill':S.skills.splice(+v,1);persist();renderAll();break;
+    case 'rmfoe':{const i=S.foes.findIndex(f=>f.name===v);if(i>=0){S.foes.splice(i,1);persist();renderAll()}break}
     case 'useskill':{const k=S.skills[+v];if(!k)break;const sy=$('#say');sy.value=`I use ${k.name} to `;$('#play').dataset.tab='story';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='story'));sy.focus();sy.setSelectionRange(sy.value.length,sy.value.length);break}
     case 'rmit':S.items.splice(+v,1);persist();renderAll();break;
     case 'rmmem':{const k=Object.keys(S.codex)[+v];if(k!==undefined){delete S.codex[k];persist();renderSheet()}break}

@@ -39,6 +39,20 @@ Your skills live in the **Arsenal** on the character sheet.
 - **New skills come from what you do.** Keep sneaking and you might learn "Shadow Step"; keep talking enemies down and you might learn "Peacemaker's Voice". The Game Master names them to fit your world. The game tracks your play style, and when you keep relying on the same kind of action it nudges the Game Master to reward it. Skills are earned, never granted on request, and there's no way to add one by hand during play.
 - Tap a skill to start typing "I use [skill] to…".
 
+## Enemies that level up and adapt
+
+Every enemy the Game Master brings in goes on the **Enemies** list on the character sheet. Each one shows its level, tier, the DC you need to beat it and how hard it hits.
+
+- **Levels follow yours.** New enemies arrive near your level: minions a few levels below you, regulars at your level, elites 2 above and bosses 4 above. Hard adds 2 more and Easy takes 2 off.
+- **Survivors come back stronger.** An enemy that escapes or gets beaten but lives gains levels (+1 on Easy, +2 on Medium, +3 on Hard), and keeps growing the longer it's away. Survive you twice and it becomes your **Nemesis**, with 2 extra levels. Growth is capped at a few levels above you (2 on Easy, 4 on Medium, 6 on Hard, 2 more for a nemesis), so you can always catch up.
+- **They learn your tricks.** Enemies remember which skills you use against them. After enough uses (3 on Easy, 2 on Medium, just 1 on Hard), the enemy develops a counter: razor wire against your parkour, chained gates against your lockpicking. Using a countered skill against that enemy gives you disadvantage unless you find a new way around it. Enemies hold up to 2 counters on Easy, 3 on Medium and 5 on Hard.
+- **They come back for you.** When a new challenge is due, there's a chance (25% Easy, 40% Medium, 60% Hard) that it's an enemy who got away, nemeses first.
+- **Your reputation spreads.** Once a skill reaches Expert rank, new elite and boss enemies on Medium and Hard may arrive already prepared for it.
+- **Damage scales.** Enemy hits scale with your level, tier and how far ahead of you the enemy is. A single hit never takes more than 30% (Easy), 45% (Medium) or 60% (Hard) of your max HP, though at low levels the difficulty's normal damage range can still go higher.
+- Enemies who die, or stop being your enemy, move to a collapsed list. **Edit stats freely** shows a Remove button on each enemy.
+
+The offline Game Master doesn't track enemies; this needs the AI Game Master.
+
 ## Memory
 
 The Game Master remembers the whole story, however long it runs:
