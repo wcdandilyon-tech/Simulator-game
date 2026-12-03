@@ -331,13 +331,27 @@ const trainNeed=s=>Math.max(3,s-6);
 const MAXLV=30, MARK='###STATE###';
 
 const DIFF={
-  easy:{name:'Easy',dc:[5,12],dmg:'1-4',hp:1.5,blurb:'Forgiving. Low DCs, light damage, extra HP. At 0 HP you get knocked out, never killed.',
-    gm:'Be generous and forgiving. Failures are setbacks, not disasters, and enemies are beatable. The player cannot die: at 0 HP they are knocked out and wake up later.'},
-  medium:{name:'Medium',dc:[10,16],dmg:'2-8',hp:1,blurb:'A fair fight. Real danger, smart play rewarded. At 0 HP you roll a death save.',
-    gm:'Be fair and balanced. Danger is real, smart play is rewarded, and failure costs something.'},
-  hard:{name:'Hard',dc:[14,22],dmg:'4-14',hp:.8,blurb:'Brutal. Clever enemies, scarce supplies, less HP. At 0 HP you die.',
-    gm:'The world is dangerous and unforgiving. Enemies are clever and hit hard, resources are scarce, and failure has heavy costs. Do not soften outcomes.'}
+  easy:{name:'Easy',dc:[5,12],dmg:'1-4',hp:1.5,xp:1,rest:0,blurb:'Forgiving. Trouble now and then, with breathers in between. Low DCs, light damage, extra HP. At 0 HP you get knocked out, never killed.',
+    gm:'Be generous and forgiving. Failures are setbacks, not disasters, and enemies are beatable. The player cannot die: at 0 HP they are knocked out and wake up later.',
+    press:'Trouble shows up now and then, with breathers in between. Keep threats manageable and one at a time; enemies are a bit weaker than the player.',
+    open:'Start calm, with trouble only on the horizon.'},
+  medium:{name:'Medium',dc:[10,16],dmg:'2-8',hp:1,xp:1.25,rest:.25,blurb:'A fair fight. Trouble every couple of turns, enemies with tactics, risky rests. XP ×1.25. At 0 HP you roll a death save.',
+    gm:'Be fair and balanced. Danger is real, smart play is rewarded, and failure costs something.',
+    press:'Trouble arrives every couple of turns. Enemies roughly match the player, use tactics and sometimes come in numbers; problems can overlap; successes can come with a cost.',
+    open:'Start with a looming problem that will hit soon.'},
+  hard:{name:'Hard',dc:[14,22],dmg:'4-14',hp:.8,xp:1.5,rest:.5,blurb:'Brutal. Danger almost every turn, problems pile up, enemies hunt you and rests often get interrupted. XP ×1.5. At 0 HP you die.',
+    gm:'The world is dangerous and unforgiving. Enemies are clever and hit hard, resources are scarce, and failure has heavy costs. Do not soften outcomes.',
+    press:'Danger arrives almost every turn and problems pile up. Enemies are at or above the player\'s power, hunt them and learn from past fights; allies may betray them; supplies run short; safe places do not stay safe; even successes often create new trouble. Never let the player coast.',
+    open:'Start in the middle of immediate danger.'}
 };
+const PRESS={easy:{base:.15,step:.15,force:5,stack:0,sev:[70,30,0]},medium:{base:.35,step:.3,force:3,stack:.1,sev:[30,55,15]},hard:{base:.7,step:.3,force:2,stack:.35,sev:[10,50,40]}};
+const KINDS=[['ambush','an ambush or sudden attack'],['hazard','a dangerous environment or disaster: fire, flood, collapse, storm, poison, cold or vacuum'],
+  ['chase','a chase or a race against time'],['betrayal','a betrayal, lie or double-cross by someone the player trusted or needed'],
+  ['dilemma','a hard moral dilemma where every way forward costs something'],['obstacle','a trap, lock, puzzle or barrier blocking the way'],
+  ['loss','a loss: gear breaks, supplies run out, money or an item is stolen'],['rival','a rival or nemesis making a move against the player'],
+  ['powerful foe','a foe or force clearly stronger than the player'],['affliction','an injury, illness, curse or malfunction that weakens the player'],
+  ['hostage','someone or something the player cares about put in danger'],['outlaw','an accusation, bounty, law or faction turning against the player']];
+const SEV={minor:'an inconvenience or a small fight',serious:'real danger or a real cost',deadly:'something that could kill the character or cost them something irreplaceable'};
 const BRAIN={fast:{tier:'quick',name:'Fast',blurb:'Answers in a few seconds. Great for quick play.'},
   smart:{tier:'default',name:'Smart',blurb:'Richer story and sharper rules. About 10 to 40 seconds a turn.'},
   genius:{tier:'complex',name:'Genius',blurb:'The deepest storytelling. Slowest, and uses more of your Claude usage.'}};
@@ -476,10 +490,26 @@ function train(k){
 }
 function rest(){
   const mx=maxHp(),before=S.hp;
-  S.hp=Math.min(mx,S.hp+(S.difficulty==='hard'?Math.ceil(mx/2):mx));
-  sys(S.hp>before?`You rest and recover ${S.hp-before} HP.`:'You rest, though you were already at full health.');
-  note('The player rested for a while and time passed.');
+  if(Math.random()<DIFF[S.difficulty].rest){
+    S.hp=Math.min(mx,S.hp+Math.ceil(mx/4));S.forceChallenge='rest';
+    sys(`Your rest is cut short after recovering ${S.hp-before} HP. Something has found you.`);
+    note('The player tried to rest but was interrupted: something found them while they were vulnerable.');
+  }else{
+    S.hp=Math.min(mx,S.hp+(S.difficulty==='hard'?Math.ceil(mx/2):mx));
+    sys(S.hp>before?`You rest and recover ${S.hp-before} HP.`:'You rest, though you were already at full health.');
+    note('The player rested for a while and time passed.');
+  }
   persist();renderSheet();
+}
+function pressure(){
+  const P=PRESS[S.difficulty],calm=S.calm||0,forced=!!S.forceChallenge;
+  let due=forced,escalate=false;
+  if(!forced){if(calm===0)escalate=Math.random()<P.stack;else due=calm>=P.force||Math.random()<P.base+P.step*(calm-1)}
+  if(!due&&!escalate)return null;
+  const r=Math.random()*100,[a,b]=P.sev,sev=r<a?'minor':r<a+b?'serious':'deadly';
+  let k=S.forceChallenge==='rest'?KINDS[0]:pick(KINDS);
+  for(let i=0;i<6&&!forced&&k[0]===S.lastKind;i++)k=pick(KINDS);
+  return {sev,kind:k[0],desc:k[1],escalate:escalate&&!due};
 }
 
 /* ---------- prompt building ---------- */
@@ -518,24 +548,35 @@ RULES FOR EVERY TURN
 - The game has already rolled two d20s for this turn (see DICE). Use the first; with advantage use the higher; with disadvantage the lower. Give advantage when an ability, gear or a clever plan clearly helps; disadvantage when injured, outmatched or reckless.
 - total = that d20 + the stat's modifier + the proficiency bonus when one of the character's abilities or their role clearly applies (then set "prof": true). Success if total >= DC. A natural 20 is a spectacular success; a natural 1 is a memorable failure. The story MUST follow the dice.
 - Enemies and the world act too. Damage the player takes goes in "hp" as a negative number; healing is positive.
-- XP: 0 for trivial actions, 5-20 for small wins or clever ideas, 25-60 for notable victories, 75-200 for major ones.
+- XP: 0 for trivial actions, 5-20 for small wins or clever ideas, 25-60 for notable victories or surviving a serious challenge, 75-250 for major victories or surviving a deadly one.
 - Power scales with stats: 10 is average, 18 is elite, 24+ is superhuman, 30 is godlike. Let a powerful character feel powerful while keeping the world reactive and interesting.
+
+CHALLENGES AND PRESSURE (${d.name}): ${d.press}
+- Threats match the character's power (level ${S.level}, ${powerName(S.stats,S.level)}). If they are superhuman or godlike, bring threats on that scale (armies, monsters, rival gods, cosmic horrors) or problems raw power cannot solve (dilemmas, protecting others, curses, politics, puzzles).
+- Challenges escalate as the story goes on: later threats are bigger than earlier ones, and old enemies come back stronger.
+- Severity: minor = ${SEV.minor}; serious = ${SEV.serious}; deadly = ${SEV.deadly}.
+- When the player's message includes CHALLENGE DUE or ESCALATE, you must deliver it this turn, after resolving their action. Present the danger vividly but never tell the player how to deal with it.
+- Always give the player a chance to respond: on the turn a new threat appears it deals at most a glancing blow (no more than about a quarter of their max HP). The real damage comes from how they handle it.
+- Set "challenge": true when this turn introduced a new threat or complication, or the player is still in the middle of one (a fight, chase, disaster or standoff).
 - Keep continuity with your memory of the story, the items they carry and where they are. Notes under SINCE LAST TURN (training, resting, level ups, knockouts) really happened.
 
 FORMAT OF EVERY REPLY
 First the narration: ${S.brain==='fast'?'80-150':'100-200'} words, second person ("you"), present tense, vivid and concrete. Name NPCs and give them motives. No headings, no bullet lists, no markdown, no dice numbers (the game shows the roll). End on a moment where the player must decide what to do.
 NEVER offer, list, suggest or hint at choices or possible actions: no "you could...", no "will you X or Y?", no "options include". NPCs may make requests or demands in character, but never present the player with a menu. The player figures out what to do entirely on their own.
 Then a line containing only ${MARK} and after it one JSON object and nothing else:
-{"check":{"stat":"DEX","dc":13,"mode":"normal","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"abilities_add":[],"location":"Short place name","goal":0,"goal_done":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
+{"check":{"stat":"DEX","dc":13,"mode":"normal","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"abilities_add":[],"location":"Short place name","goal":0,"goal_done":false,"challenge":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
 - "check" is null when no roll was needed. "mode" is normal, advantage or disadvantage.
 - "goal" is how many percentage points closer the goal got this turn (0 to 30, negative for a setback); "goal_done" is true only when the goal is truly complete.
 - "abilities_add" only for genuinely new powers or skills the character gains in the story.
 - "summary" must capture everything that could matter later: who, what, where, and any promise, debt, injury, item, secret or decision.
 - "remember" updates the STORY BIBLE. Include an entry for every person, place, faction, item, secret, promise or plot thread that is new or changed this turn (none if nothing changed). Key = its name; value = everything currently true about it in 1-2 sentences, rewritten in full when it changes (it replaces the old entry). Use null to remove something that no longer matters.`;
 }
-function turnText(action,r1,r2,start){
-  if(start)return `START THE GAME. Write the opening scene: drop ${S.name} into the situation, show the world through their senses, introduce something that demands attention, and end on a choice. Set check to null and xp to 0. Give 1-4 fitting starting items in items_add, starting gold if money fits this world (else 0), and the location. Fill "remember" with the key people, places and threads you introduce.\n\nCURRENT SHEET: ${sheetLine()}`;
-  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.`;
+function turnText(action,r1,r2,start,pr){
+  if(start)return `START THE GAME. Write the opening scene: drop ${S.name} into the situation, show the world through their senses, introduce something that demands attention, and end on a choice. ${DIFF[S.difficulty].open} Set check to null and xp to 0. Give 1-4 fitting starting items in items_add, starting gold if money fits this world (else 0), and the location. Fill "remember" with the key people, places and threads you introduce.\n\nCURRENT SHEET: ${sheetLine()}`;
+  const ch=!pr?'':pr.escalate
+    ?`\nESCALATE (${pr.sev}): the player is already in trouble. After resolving their action, make the situation worse in a new way: ${pr.desc}.`
+    :`\nCHALLENGE DUE (${pr.sev}): after resolving the player's action, a new challenge hits: ${pr.desc}. Fit it to this world and the story so far, and bring back an earlier enemy or unfinished thread if one fits.${pr.sev==='deadly'?' It must seriously threaten the character\'s life or something they care about.':''}`;
+  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.${ch}`;
 }
 
 /* ---------- offline Game Master ---------- */
@@ -563,7 +604,10 @@ const HURT=['Blood runs hot down your arm','Something cracks, and it is yours','
 const WORLD=['Somewhere close, something shifts in response.','The air feels different now. The story is moving.','You have the uneasy sense of being watched.','A new path opens up ahead of you.','Footsteps echo in the distance, coming closer.','For a moment, everything is quiet.'];
 const you=a=>a.trim().replace(/\bI'm\b/gi,"you're").replace(/^i\s+/i,'you ').replace(/\bI\b/g,'you').replace(/\bmyself\b/gi,'yourself').replace(/\bmy\b/gi,'your').replace(/\bme\b/gi,'you').replace(/\bam\b/gi,'are').replace(/[.!?]+$/,'');
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-function offlineGM(action,r1,r2,start){
+const TROUBLE={minor:['Something small goes wrong: a slip, a noise, an unwelcome face.','Trouble stirs nearby. You are not alone anymore.'],
+  serious:['Without warning, enemies burst from cover and come straight at you.','The ground shifts and gives way beneath your feet.','Someone you trusted is suddenly gone, and so are some of your supplies.'],
+  deadly:['Something far stronger than you steps into view. It has been hunting you.','Everything erupts at once: fire, screams and a blade swinging for your throat.']};
+function offlineGM(action,r1,r2,start,pr){
   let narr,st={check:null,hp:0,xp:0,gold:0,items_add:[],items_remove:[],abilities_add:[],location:S.location,goal:0,goal_done:false,summary:''};
   if(start){
     narr=`Your story begins.\n\n${S.world}\n\nYou are ${S.name}${S.who?', '+S.who.replace(/^an?\s/i,m=>m.toLowerCase()):''}. ${S.goal?'Your goal is clear: '+S.goal:'No one has told you what to do. The world is yours to explore.'}\n\nWhat do you do first?`;
@@ -597,6 +641,14 @@ function offlineGM(action,r1,r2,start){
         st.hp=-dmg;st.xp=rnd(0,5);
       }
       st.summary=`${cap(a)}: ${ok?'success':'failure'}.`;
+    }
+    if(pr){
+      const dc=clamp({easy:10,medium:13,hard:16}[S.difficulty]+(pr.sev==='deadly'?3:pr.sev==='serious'?1:-2),2,30);
+      const sv=d20(),tot=sv+mod(S.stats.DEX),safe=sv===20||(sv!==1&&tot>=dc);
+      const dmg=safe||pr.sev==='minor'?0:pr.sev==='serious'?{easy:rnd(1,3),medium:rnd(2,6),hard:rnd(4,9)}[S.difficulty]:{easy:rnd(2,5),medium:rnd(4,10),hard:rnd(8,16)}[S.difficulty];
+      const dmg2=Math.min(dmg,Math.ceil(maxHp()/4));
+      narr+=`\n\n${pick(TROUBLE[pr.sev])} You react (Dexterity save ${tot} vs DC ${dc}): ${safe?'you get clear just in time.':dmg2?`too slow. You take ${dmg2} damage.`:'too slow, but you are only shaken.'}`;
+      st.hp=(st.hp||0)-dmg2;st.challenge=true;st.summary+=` Trouble struck (${pr.kind}).`;
     }
   }
   return narr+'\n'+MARK+'\n'+JSON.stringify(st);
@@ -661,7 +713,7 @@ function applyState(st,r1,r2,entry){
   for(const it of strList(st.items_add))if(S.items.length<60)S.items.push(it);
   for(const ab of strList(st.abilities_add,3))if(!S.abilities.some(x=>x.toLowerCase()===ab.toLowerCase())){S.abilities.push(ab);sys(`New ability: ${ab}`)}
   if(st.location)S.location=String(st.location).slice(0,60);
-  const xp=clamp(Math.round(+st.xp||0),0,500);if(xp)gainXP(xp);
+  const xp=clamp(Math.round((+st.xp||0)*(DIFF[S.difficulty].xp||1)),0,800);if(xp)gainXP(xp);
   const dh=Math.round(+st.hp||0);if(dh)S.hp=Math.min(maxHp(),S.hp+dh);
   if(S.goal&&!S.goalDone){
     S.goalPct=clamp(S.goalPct+clamp(Math.round(+st.goal||0),-30,30),0,100);
@@ -700,13 +752,14 @@ async function compact(g,force){
 async function takeTurn(action,o={}){
   if(busy||!S||S.dead)return;
   await aiReady;
-  const game=S,start=!!o.start,r1=o.r1??d20(),r2=o.r2??d20();
+  const game=S,start=!!o.start,r1=o.r1??d20(),r2=o.r2??d20(),ooc=/^\(ooc\)/i.test(action);
+  const pr=o.pr!==undefined?o.pr:(start||ooc?null:pressure());
   setBusy(true);$('#trainBox').hidden=true;
   if(!start&&!o.retry)addLog({t:'you',text:action});
   const temp=document.createElement('div');temp.className='e gm';
   temp.innerHTML=`<div class="thinking">${dieSVG('?','spin')}<span>The Game Master is ${start?'setting the scene':'rolling'}…</span></div>`;
   logEl.append(temp);toBottom();
-  const cur=turnText(action,r1,r2,start);
+  const cur=turnText(action,r1,r2,start,pr);
   try{
     let raw;
     if(aiOn){
@@ -724,14 +777,17 @@ async function takeTurn(action,o={}){
       ctl=null;raw=res.text;
     }else{
       await new Promise(r=>setTimeout(r,650));
-      raw=offlineGM(action,r1,r2,start);
+      raw=offlineGM(action,r1,r2,start,pr);
     }
     if(S!==game)return;
     const {narr,st}=parseReply(raw);
     temp.remove();
     S.turn++;
     S.turns.push({role:'user',content:cur},{role:'assistant',content:raw});S.turns=S.turns.slice(-40);
-    if(!start&&!/^\(ooc\)/i.test(action))S.notes=[];
+    if(!start&&!ooc){
+      S.notes=[];
+      if(st.challenge===true||pr){S.calm=0;if(pr){S.lastKind=pr.kind;S.forceChallenge=false}}else S.calm=(S.calm||0)+1;
+    }
     const rolled=applyState(st,r1,r2,{t:'gm',text:narr||'…'});
     persist();setBusy(false);renderAll(rolled);
   }catch(e){
@@ -744,13 +800,13 @@ async function takeTurn(action,o={}){
     }
     if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)){
       aiOn=false;renderAiStat();sys('Claude access is not available here, so the basic offline Game Master takes over. Reload the page to be asked again.');
-      return takeTurn(action,{start,r1,r2,retry:true});
+      return takeTurn(action,{start,r1,r2,pr,retry:true});
     }
     if(code==='prompt_too_large'){S.turns=S.turns.slice(-4);S.needCompact=true}
     const msg={rate_limited:'Claude is busy or your usage limit was reached. Wait a little, then retry.',session_expired:'Your Claude session expired. Sign in again, then retry.',
       refused:'The Game Master would not narrate that. Try a different action.',empty_completion:'The Game Master went quiet. Try rephrasing your action.',
       prompt_too_large:'The story got too long to send at once. The Game Master will condense older turns into a chapter recap when you retry.'}[code]||'The connection to the Game Master dropped. Retry when ready.';
-    retryInfo={action,start,r1,r2};
+    retryInfo={action,start,r1,r2,pr};
     const el=document.createElement('div');el.className='e err';
     el.innerHTML=`<span>${esc(msg)}</span><button type="button" class="go" data-act="retry">Retry</button>`;
     logEl.append(el);toBottom();

@@ -7,9 +7,11 @@ A text role-playing game where you describe any situation, play as anyone, and a
 1. **The situation:** write any world and what's happening (or pick a starter: dragon kingdom, zombie outbreak, space station, superhero city, pirate seas, wizard school).
 2. **Who you play:** a name, who you are, and any abilities or powers. They really work in the story.
 3. **Difficulty:**
-   - **Easy:** low DCs, light damage, extra HP. At 0 HP you get knocked out, never killed.
-   - **Medium:** a fair fight. At 0 HP you roll a death save (10 or higher keeps you alive).
-   - **Hard:** clever enemies, heavy damage, less HP. At 0 HP you die (you can still revive yourself).
+   - **Easy:** trouble now and then, with breathers in between, never deadly. Low DCs, light damage, extra HP. At 0 HP you get knocked out, never killed.
+   - **Medium:** trouble every couple of turns, sometimes deadly. Enemies use tactics, and 1 in 4 rests gets interrupted. XP ×1.25. At 0 HP you roll a death save (10 or higher keeps you alive).
+   - **Hard:** danger almost every turn (never more than 2 quiet turns in a row), often deadly, and problems pile on top of each other. Enemies hunt you and half of all rests get interrupted. Less HP, heavy damage. XP ×1.5. The game opens in the middle of danger. At 0 HP you die (you can still revive yourself).
+
+   The game keeps a danger clock: the longer things stay quiet, the more likely the Game Master is ordered to hit you with a new challenge (ambush, disaster, chase, betrayal, moral dilemma, trap, stolen supplies, a rival, a stronger foe, a curse, someone you care about in danger, or the law turning on you). Threats match your power and grow as the story goes on, so even a maxed-out character gets challenged. A new threat only lands a glancing blow on the turn it appears; the real damage depends on how you handle it.
 4. **Goal:** optional. Leave it blank or tick "free roam" for a sandbox. You can change it mid-game.
 5. **Stats and level:** six D&D stats (STR, DEX, CON, INT, WIS, CHA) from 1 to 30. Use Ordinary, Balanced, Roll 4d6, Heroic or **Max out**, or set each one by hand. Start at any level from 1 to 30.
 6. **Content rating:**
