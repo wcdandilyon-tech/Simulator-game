@@ -118,7 +118,6 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .roll.ok .res{color:var(--vio)}.roll.bad .res{color:var(--bad)}
 .compose{border-top:1px solid var(--line);padding:12px max(4vw,16px) 14px;background:var(--panel)}
 .compose>*{max-width:68ch;margin-inline:auto}
-#sugg{margin-bottom:10px}
 #act{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
 #act .go{min-height:50px;padding:0 22px}
 .quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -286,7 +285,6 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
   <section class="story">
     <div id="log" class="log" aria-live="polite"></div>
     <div class="compose" id="compose">
-      <div id="sugg" class="chips"></div>
       <div id="trainBox" class="trainbox" hidden></div>
       <div id="fallen" class="fallen" hidden></div>
       <form id="act">
@@ -297,7 +295,6 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
         </div>
       </form>
       <div class="quick">
-        <button type="button" data-act="look">Look around</button>
         <button type="button" data-act="train">Train</button>
         <button type="button" data-act="rest">Rest</button>
         <button type="button" data-act="ooc">Ask the GM</button>
@@ -513,13 +510,13 @@ RULES FOR EVERY TURN
 - Keep continuity with the story so far, the items they carry and where they are. Notes under SINCE LAST TURN (training, resting, level ups, knockouts) really happened.
 
 FORMAT OF EVERY REPLY
-First the narration: ${S.brain==='fast'?'80-150':'100-200'} words, second person ("you"), present tense, vivid and concrete. Name NPCs and give them motives. No headings, no bullet lists, no markdown, no dice numbers (the game shows the roll). End on a moment that invites the player's next move, without listing options.
+First the narration: ${S.brain==='fast'?'80-150':'100-200'} words, second person ("you"), present tense, vivid and concrete. Name NPCs and give them motives. No headings, no bullet lists, no markdown, no dice numbers (the game shows the roll). End on a moment where the player must decide what to do.
+NEVER offer, list, suggest or hint at choices or possible actions: no "you could...", no "will you X or Y?", no "options include". NPCs may make requests or demands in character, but never present the player with a menu. The player figures out what to do entirely on their own.
 Then a line containing only ${MARK} and after it one JSON object and nothing else:
-{"check":{"stat":"DEX","dc":13,"mode":"normal","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"abilities_add":[],"location":"Short place name","goal":0,"goal_done":false,"summary":"One sentence on what happened this turn.","suggest":["Short next action","Another","A third"]}
+{"check":{"stat":"DEX","dc":13,"mode":"normal","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"abilities_add":[],"location":"Short place name","goal":0,"goal_done":false,"summary":"One sentence on what happened this turn."}
 - "check" is null when no roll was needed. "mode" is normal, advantage or disadvantage.
 - "goal" is how many percentage points closer the goal got this turn (0 to 30, negative for a setback); "goal_done" is true only when the goal is truly complete.
-- "abilities_add" only for genuinely new powers or skills the character gains in the story.
-- "suggest" holds three short, different actions the player might take next (under 8 words each).`;
+- "abilities_add" only for genuinely new powers or skills the character gains in the story.`;
 }
 function turnText(action,r1,r2,start){
   if(start)return `START THE GAME. Write the opening scene: drop ${S.name} into the situation, show the world through their senses, introduce something that demands attention, and end on a choice. Set check to null and xp to 0. Give 1-4 fitting starting items in items_add, starting gold if money fits this world (else 0), and the location.\n\nCURRENT SHEET: ${sheetLine()}`;
@@ -552,11 +549,10 @@ const WORLD=['Somewhere close, something shifts in response.','The air feels dif
 const you=a=>a.trim().replace(/\bI'm\b/gi,"you're").replace(/^i\s+/i,'you ').replace(/\bI\b/g,'you').replace(/\bmyself\b/gi,'yourself').replace(/\bmy\b/gi,'your').replace(/\bme\b/gi,'you').replace(/\bam\b/gi,'are').replace(/[.!?]+$/,'');
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function offlineGM(action,r1,r2,start){
-  let narr,st={check:null,hp:0,xp:0,gold:0,items_add:[],items_remove:[],abilities_add:[],location:S.location,goal:0,goal_done:false,summary:'',suggest:[]};
-  const sugg=['Look around carefully',S.goal&&!S.goalDone?'Press on toward my goal':'Explore somewhere new','Talk to someone nearby'];
+  let narr,st={check:null,hp:0,xp:0,gold:0,items_add:[],items_remove:[],abilities_add:[],location:S.location,goal:0,goal_done:false,summary:''};
   if(start){
     narr=`Your story begins.\n\n${S.world}\n\nYou are ${S.name}${S.who?', '+S.who.replace(/^an?\s/i,m=>m.toLowerCase()):''}. ${S.goal?'Your goal is clear: '+S.goal:'No one has told you what to do. The world is yours to explore.'}\n\nWhat do you do first?`;
-    Object.assign(st,{items_add:["Traveler's pack"],location:'Where it begins',summary:'The adventure began.',suggest:sugg});
+    Object.assign(st,{items_add:["Traveler's pack"],location:'Where it begins',summary:'The adventure began.'});
   }else if(/^\(ooc\)/i.test(action)){
     narr='The offline Game Master can only resolve actions. Open this game inside Claude for full answers to questions.';
   }else{
@@ -564,7 +560,7 @@ function offlineGM(action,r1,r2,start){
     for(const k of STATS){const m=action.match(KW[k]);if(m&&m.index<best){best=m.index;stat=k}}
     if(!stat){
       narr=`${cap(a)}. ${pick(CALM)} ${pick(WORLD)}`;
-      Object.assign(st,{summary:`${cap(a)}.`,suggest:sugg});
+      st.summary=`${cap(a)}.`;
     }else{
       const words=S.abilities.join(' ').toLowerCase().split(/\W+/).filter(w=>w.length>3);
       const uses=words.some(w=>action.toLowerCase().includes(w));
@@ -585,7 +581,7 @@ function offlineGM(action,r1,r2,start){
         narr=`You try to ${a.replace(/^you\s+/i,'')}. ${pick(FAIL[stat])}${dmg?(S.mature?` ${pick(HURT)}: ${dmg} damage.`:` It costs you: you take ${dmg} damage.`):''} ${pick(S.mature&&Math.random()<.5?GRIM:WORLD)}`;
         st.hp=-dmg;st.xp=rnd(0,5);
       }
-      st.summary=`${cap(a)}: ${ok?'success':'failure'}.`;st.suggest=sugg;
+      st.summary=`${cap(a)}: ${ok?'success':'failure'}.`;
     }
   }
   return narr+'\n'+MARK+'\n'+JSON.stringify(st);
@@ -620,7 +616,7 @@ let busy=false,ctl=null,retryInfo=null;
 function setBusy(b){
   busy=b;
   $('#send').disabled=b;$('#stop').hidden=!b||!aiOn;
-  document.querySelectorAll('.quick button,#sugg button').forEach(x=>x.disabled=b);
+  document.querySelectorAll('.quick button').forEach(x=>x.disabled=b);
   const die=document.querySelector('.diebox .die');
   if(die){die.classList.toggle('spin',b);die.classList.remove('land');if(b)die.querySelector('text').textContent='?'}
 }
@@ -658,7 +654,6 @@ function applyState(st,r1,r2,entry){
   }
   if(st.summary)S.mem.push(`Turn ${S.turn}: ${String(st.summary).slice(0,240)}`);
   S.mem=S.mem.slice(-80);
-  const sug=strList(st.suggest,3).map(s=>s.slice(0,70));if(sug.length)S.suggestions=sug;
   if(S.hp<=0&&!S.dead)knockedDown();
   return !!entry.roll;
 }
@@ -666,7 +661,7 @@ async function takeTurn(action,o={}){
   if(busy||!S||S.dead)return;
   await aiReady;
   const game=S,start=!!o.start,r1=o.r1??d20(),r2=o.r2??d20();
-  setBusy(true);$('#trainBox').hidden=true;$('#sugg').replaceChildren();
+  setBusy(true);$('#trainBox').hidden=true;
   if(!start&&!o.retry)addLog({t:'you',text:action});
   const temp=document.createElement('div');temp.className='e gm';
   temp.innerHTML=`<div class="thinking">${dieSVG('?','spin')}<span>The Game Master is ${start?'setting the scene':'rolling'}…</span></div>`;
@@ -766,7 +761,6 @@ function renderSheet(){
   justRolled=false;
 }
 function renderCompose(){
-  $('#sugg').innerHTML=S.dead?'':S.suggestions.map((s,i)=>`<button type="button" class="chip" data-act="sug" data-v="${i}">${esc(s)}</button>`).join('');
   $('#act').hidden=S.dead;document.querySelector('.quick').hidden=S.dead;
   const f=$('#fallen');f.hidden=!S.dead;
   if(S.dead)f.innerHTML=`<h2>You have fallen</h2><p class="mute" style="margin:0">Your story ends here, unless you say otherwise.</p><div class="chips"><button type="button" class="go" data-act="revive">Revive with 1 HP</button><button type="button" data-act="title">New game</button></div>`;
@@ -834,9 +828,7 @@ document.addEventListener('click',async e=>{
       catch{$('#impmsg').textContent='That code did not work. Copy the whole code, starting with AW1.'}
       break}
     case 'tab':$('#play').dataset.tab=v;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));break;
-    case 'look':takeTurn('I look around carefully and take in my surroundings.');break;
     case 'ooc':{const s=$('#say');if(!/^\(OOC\)/i.test(s.value))s.value='(OOC) '+s.value;s.focus();break}
-    case 'sug':{const t=S.suggestions[+v];if(t)takeTurn(t);break}
     case 'train':{
       const box=$('#trainBox');
       if(!box.hidden&&b.closest('.quick')){box.hidden=true;break}
