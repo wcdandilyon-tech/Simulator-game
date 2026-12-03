@@ -161,6 +161,17 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .addrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
 .addrow input{padding:8px 12px}
 .goaltxt{margin:0 0 6px;font-size:15px}
+.ars{display:grid;gap:8px}
+.sk{border:1px solid var(--line);border-radius:12px;padding:8px 12px 10px}
+.sk .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.skn{min-height:40px;padding:0 12px;border-radius:999px;font-size:16px;background:var(--panel2);border-color:transparent;text-align:left}
+.sk .rk{margin-left:auto;font-size:14px;font-weight:700;color:var(--vio);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.pips{display:inline-flex;gap:3px}.pips i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--vio)}.pips i.on{background:var(--vio)}
+.sk p{margin:6px 0 0;font-size:15px;color:var(--mute);line-height:1.35}
+.sk .trk{height:5px;margin-top:8px}
+.sk .meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin-top:4px}
+.sk .meta button{min-height:32px;padding:0 10px;font-size:13px}
+.e.skill{border:1.5px solid var(--vio);border-style:solid;color:var(--ink);font-weight:500}
 .jr{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:8px}
 .jr summary{font-size:16px}
 .jr .ent{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:4px;padding:8px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4}
@@ -217,7 +228,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
         <div><label for="cname">Name</label><input id="cname" maxlength="60" placeholder="Rook"></div>
         <div><label for="who">Who are you?</label><input id="who" maxlength="300" placeholder="Anyone: a dragon, a detective, a 10-year-old wizard, yourself"></div>
       </div>
-      <label for="abil">Abilities and powers <span class="hint">one per line; they really work</span></label>
+      <label for="abil">Starting skills and powers <span class="hint">one per line; they really work. You learn more from what you do in the story.</span></label>
       <textarea id="abil" rows="3" placeholder="Sword fighting&#10;Invisibility&#10;Talking to machines"></textarea>
     </fieldset>
 
@@ -442,17 +453,55 @@ $('#newgame').addEventListener('submit',e=>{
   const nogoal=$('#nogoal').checked;
   S={v:1,id:'g'+Date.now().toString(36),created:Date.now(),world,
     name:$('#cname').value.trim()||'The Stranger',who:$('#who').value.trim(),
-    abilities:$('#abil').value.split(/\n|,/).map(s=>s.trim()).filter(Boolean).slice(0,20),
+    skills:[],style:{},startSkills:$('#abil').value.split(/\n|,/).map(s=>s.trim()).filter(Boolean).slice(0,20),
     difficulty:D.diff,mature:D.mature,goal:nogoal?'':$('#goal').value.trim(),brain:D.brain,level:D.level,xp:0,
     stats:{...D.stats},train:{},points:0,gold:0,items:[],location:'',goalPct:0,goalDone:false,dead:false,hp:1,
     log:[],mem:[],codex:{},chapters:[],turns:[],notes:[],turn:0,lastRoll:null};
   S.hp=maxHp();
+  S.skills=S.startSkills.map(n=>mkSkill(n,'start'));delete S.startSkills;
   openGame(true);
 });
 
 /* ---------- game rules ---------- */
 const maxHp=()=>{const c=mod(S.stats.CON);return Math.max(1,Math.round((10+c+(S.level-1)*Math.max(1,6+c))*DIFF[S.difficulty].hp))};
 const note=t=>{if(!S.notes.includes(t))S.notes.push(t);S.notes=S.notes.slice(-6)};
+const RANK=['Novice','Adept','Expert','Master','Legendary'];
+const skBonus=k=>prof(S.level)+k.rank-1;
+const skNeed=k=>k.rank*{easy:2,medium:3,hard:4}[S.difficulty];
+function mkSkill(name,origin,desc='',stat=''){
+  const st=String(stat).toUpperCase();
+  return {name:String(name).trim().slice(0,60),desc:String(desc||'').trim().slice(0,160),stat:STATS.includes(st)?st:'',
+    rank:origin==='start'?clamp(1+Math.floor((S.level-1)/5),1,5):1,uses:0,origin,turn:S.turn||0};
+}
+function findSkill(name){
+  const n=String(name||'').trim().toLowerCase();if(!n)return null;
+  return S.skills.find(k=>k.name.toLowerCase()===n)||S.skills.find(k=>{const m=k.name.toLowerCase();return (n.length>3&&m.includes(n))||(m.length>3&&n.includes(m))})||null;
+}
+function useSkill(k){
+  if(k.rank>=5)return;
+  k.uses++;
+  if(k.uses>=skNeed(k)){
+    k.uses=0;k.rank++;
+    addLog({t:'skill',text:`${k.name} grows to ${RANK[k.rank-1]} (rank ${k.rank} of 5). It now gives +${skBonus(k)} when it applies.`});
+    note(`The player's skill ${k.name} grew to ${RANK[k.rank-1]} and is noticeably stronger now.`);
+  }
+}
+function learnSkill(x){
+  const name=String(x&&typeof x==='object'?x.name:x||'').trim().slice(0,60);
+  if(!name||findSkill(name)||S.skills.length>=40)return false;
+  const k=mkSkill(name,'learned',x&&x.desc,x&&x.stat);S.skills.push(k);
+  addLog({t:'skill',text:`New skill learned: ${k.name}${k.desc?'. '+k.desc:''}`});
+  S.lastSkillTurn=S.turn;
+  if(k.stat&&S.style[k.stat])S.style[k.stat].n=0;
+  else{const top=STATS.filter(s=>S.style[s]).sort((a,b)=>S.style[b].n-S.style[a].n)[0];if(top)S.style[top].n=0}
+  return true;
+}
+function skillMilestone(){
+  if(S.turn-(S.lastSkillTurn||0)<4)return null;
+  let best=null;
+  for(const k of STATS){const s=S.style[k];if(s&&s.n>=5&&(!best||s.n>best.n))best={stat:k,n:s.n,acts:s.acts||[]}}
+  return best;
+}
 function sys(text){addLog({t:'sys',text})}
 function gainXP(n){
   S.xp+=n;
@@ -514,7 +563,7 @@ function pressure(){
 
 /* ---------- prompt building ---------- */
 function sheetLine(){
-  return `Level ${S.level} (proficiency +${prof(S.level)}) · HP ${S.hp}/${maxHp()} · ${STATS.map(k=>`${k} ${S.stats[k]} (${mod(S.stats[k])>=0?'+':''}${mod(S.stats[k])})`).join(', ')} · Gold ${S.gold} · Items: ${S.items.join(', ')||'none'} · Abilities: ${S.abilities.join(', ')||'none'} · Location: ${S.location||'unknown'}${S.goal?` · Goal progress ${S.goalPct}%`:''}`;
+  return `Level ${S.level} (proficiency +${prof(S.level)}) · HP ${S.hp}/${maxHp()} · ${STATS.map(k=>`${k} ${S.stats[k]} (${mod(S.stats[k])>=0?'+':''}${mod(S.stats[k])})`).join(', ')} · Gold ${S.gold} · Items: ${S.items.join(', ')||'none'} · Arsenal: ${S.skills.map(k=>`${k.name} (${RANK[k.rank-1]}, +${skBonus(k)})`).join(', ')||'none'} · Location: ${S.location||'unknown'}${S.goal?` · Goal progress ${S.goalPct}%`:''}`;
 }
 function rulesText(){
   const d=DIFF[S.difficulty];
@@ -525,7 +574,8 @@ ${S.world}
 
 PLAYER CHARACTER: ${S.name}
 Who they are: ${S.who||'(not specified; infer from the situation)'}
-Abilities and powers (chosen by the player; they really work, and higher stats make them stronger): ${S.abilities.join('; ')||'nothing special'}
+ARSENAL (the character's skills and powers; they really work, and higher rank and stats make them stronger):
+${S.skills.length?S.skills.map(k=>`- ${k.name}: ${RANK[k.rank-1]}, rank ${k.rank} of 5, +${skBonus(k)} to checks it applies to${k.desc?'. '+k.desc:''}`).join('\n'):'(none yet)'}
 
 DIFFICULTY: ${d.name}. ${d.gm} Check DCs: ${d.dc[0]}-${d.dc[1]}. Damage per enemy hit: ${d.dmg} HP (more from huge threats).
 
@@ -546,7 +596,7 @@ RULES FOR EVERY TURN
 - If the message starts with "(OOC)" it is an out-of-character question to you: answer briefly and helpfully as the GM, advance nothing, check null, xp 0.
 - Trivial or certain actions need no roll (check null). Risky or uncertain ones need ONE check on one stat: STR force/melee/athletics, DEX agility/stealth/aim/reflexes, CON endurance/resisting poison or cold, INT knowledge/magic theory/tech/investigation, WIS perception/instinct/survival/medicine, CHA persuasion/deception/intimidation/performance.
 - The game has already rolled two d20s for this turn (see DICE). Use the first; with advantage use the higher; with disadvantage the lower. Give advantage when an ability, gear or a clever plan clearly helps; disadvantage when injured, outmatched or reckless.
-- total = that d20 + the stat's modifier + the proficiency bonus when one of the character's abilities or their role clearly applies (then set "prof": true). Success if total >= DC. A natural 20 is a spectacular success; a natural 1 is a memorable failure. The story MUST follow the dice.
+- total = that d20 + the stat's modifier + a bonus: when an ARSENAL skill clearly applies, add that skill's bonus and set "skill" to its exact name; otherwise, when only their role or background applies, add the proficiency bonus (+${prof(S.level)}) and set "prof": true. Success if total >= DC. A natural 20 is a spectacular success; a natural 1 is a memorable failure. The story MUST follow the dice.
 - Enemies and the world act too. Damage the player takes goes in "hp" as a negative number; healing is positive.
 - XP: 0 for trivial actions, 5-20 for small wins or clever ideas, 25-60 for notable victories or surviving a serious challenge, 75-250 for major victories or surviving a deadly one.
 - Power scales with stats: 10 is average, 18 is elite, 24+ is superhuman, 30 is godlike. Let a powerful character feel powerful while keeping the world reactive and interesting.
@@ -560,14 +610,19 @@ CHALLENGES AND PRESSURE (${d.name}): ${d.press}
 - Set "challenge": true when this turn introduced a new threat or complication, or the player is still in the middle of one (a fight, chase, disaster or standoff).
 - Keep continuity with your memory of the story, the items they carry and where they are. Notes under SINCE LAST TURN (training, resting, level ups, knockouts) really happened.
 
+SKILLS GROW FROM WHAT THE PLAYER DOES
+- List every ARSENAL skill the player actively used this turn in "skills_used" (exact names). Skills rank up with use; higher ranks should feel clearly stronger in the story.
+- When the player does something repeatedly, inventively, or pulls off something remarkable through a particular approach, they learn a new skill that captures it, in "skills_learned". Name it in this world's style and base it on what they actually did (constant sneaking might become "Shadow Step"; talking enemies down might become "Peacemaker's Voice"; surviving poison after poison might become "Iron Gut").
+- Skills are earned, never granted on request: announcing "I learn teleportation" teaches nothing. At most one new skill per turn, and only when earned. When one is learned, show the moment it clicks in the narration.
+
 FORMAT OF EVERY REPLY
 First the narration: ${S.brain==='fast'?'80-150':'100-200'} words, second person ("you"), present tense, vivid and concrete. Name NPCs and give them motives. No headings, no bullet lists, no markdown, no dice numbers (the game shows the roll). End on a moment where the player must decide what to do.
 NEVER offer, list, suggest or hint at choices or possible actions: no "you could...", no "will you X or Y?", no "options include". NPCs may make requests or demands in character, but never present the player with a menu. The player figures out what to do entirely on their own.
 Then a line containing only ${MARK} and after it one JSON object and nothing else:
-{"check":{"stat":"DEX","dc":13,"mode":"normal","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"abilities_add":[],"location":"Short place name","goal":0,"goal_done":false,"challenge":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
+{"check":{"stat":"DEX","dc":13,"mode":"normal","skill":"Parkour","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"skills_used":["Parkour"],"skills_learned":[],"location":"Short place name","goal":0,"goal_done":false,"challenge":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
 - "check" is null when no roll was needed. "mode" is normal, advantage or disadvantage.
 - "goal" is how many percentage points closer the goal got this turn (0 to 30, negative for a setback); "goal_done" is true only when the goal is truly complete.
-- "abilities_add" only for genuinely new powers or skills the character gains in the story.
+- "skill" in check is the exact ARSENAL skill name that applied, or null. "skills_learned" is a list of {"name":"Shadow Step","desc":"One sentence on what it lets them do.","stat":"DEX"}, usually empty.
 - "summary" must capture everything that could matter later: who, what, where, and any promise, debt, injury, item, secret or decision.
 - "remember" updates the STORY BIBLE. Include an entry for every person, place, faction, item, secret, promise or plot thread that is new or changed this turn (none if nothing changed). Key = its name; value = everything currently true about it in 1-2 sentences, rewritten in full when it changes (it replaces the old entry). Use null to remove something that no longer matters.`;
 }
@@ -576,7 +631,9 @@ function turnText(action,r1,r2,start,pr){
   const ch=!pr?'':pr.escalate
     ?`\nESCALATE (${pr.sev}): the player is already in trouble. After resolving their action, make the situation worse in a new way: ${pr.desc}.`
     :`\nCHALLENGE DUE (${pr.sev}): after resolving the player's action, a new challenge hits: ${pr.desc}. Fit it to this world and the story so far, and bring back an earlier enemy or unfinished thread if one fits.${pr.sev==='deadly'?' It must seriously threaten the character\'s life or something they care about.':''}`;
-  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.${ch}`;
+  const ms=/^\(ooc\)/i.test(action)?null:skillMilestone();
+  const sm=ms?`\nSKILL MILESTONE: the player keeps relying on ${SNAME[ms.stat]} (${ms.n} checks since their last new skill), for example: "${ms.acts.join('"; "')}". If they have shown a consistent way of doing things, award ONE new skill in skills_learned that captures it. Do not duplicate a skill they already have.`:'';
+  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.${ch}${sm}`;
 }
 
 /* ---------- offline Game Master ---------- */
@@ -604,11 +661,17 @@ const HURT=['Blood runs hot down your arm','Something cracks, and it is yours','
 const WORLD=['Somewhere close, something shifts in response.','The air feels different now. The story is moving.','You have the uneasy sense of being watched.','A new path opens up ahead of you.','Footsteps echo in the distance, coming closer.','For a moment, everything is quiet.'];
 const you=a=>a.trim().replace(/\bI'm\b/gi,"you're").replace(/^i\s+/i,'you ').replace(/\bI\b/g,'you').replace(/\bmyself\b/gi,'yourself').replace(/\bmy\b/gi,'your').replace(/\bme\b/gi,'you').replace(/\bam\b/gi,'are').replace(/[.!?]+$/,'');
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const OFFSKILL={STR:[['Crushing Blow','Your strikes land with brutal force.'],['Unstoppable','Little can hold you back once you commit.']],
+  DEX:[['Quick Step','You move faster and quieter than most.'],['Ghost Hands','Your hands are too quick to follow.']],
+  CON:[['Iron Body','You shrug off pain and exhaustion.'],['Second Wind','You keep going long after others drop.']],
+  INT:[['Quick Study','You figure things out at a glance.'],['Tinkerer','You can make almost anything work.']],
+  WIS:[['Keen Senses','Little escapes your notice.'],['Gut Feeling','Your instincts warn you before danger strikes.']],
+  CHA:[['Silver Tongue','People find it hard to say no to you.'],['Commanding Presence','When you speak, people listen.']]};
 const TROUBLE={minor:['Something small goes wrong: a slip, a noise, an unwelcome face.','Trouble stirs nearby. You are not alone anymore.'],
   serious:['Without warning, enemies burst from cover and come straight at you.','The ground shifts and gives way beneath your feet.','Someone you trusted is suddenly gone, and so are some of your supplies.'],
   deadly:['Something far stronger than you steps into view. It has been hunting you.','Everything erupts at once: fire, screams and a blade swinging for your throat.']};
 function offlineGM(action,r1,r2,start,pr){
-  let narr,st={check:null,hp:0,xp:0,gold:0,items_add:[],items_remove:[],abilities_add:[],location:S.location,goal:0,goal_done:false,summary:''};
+  let narr,st={check:null,hp:0,xp:0,gold:0,items_add:[],items_remove:[],skills_used:[],skills_learned:[],location:S.location,goal:0,goal_done:false,summary:''};
   if(start){
     narr=`Your story begins.\n\n${S.world}\n\nYou are ${S.name}${S.who?', '+S.who.replace(/^an?\s/i,m=>m.toLowerCase()):''}. ${S.goal?'Your goal is clear: '+S.goal:'No one has told you what to do. The world is yours to explore.'}\n\nWhat do you do first?`;
     Object.assign(st,{items_add:["Traveler's pack"],location:'Where it begins',summary:'The adventure began.'});
@@ -621,14 +684,14 @@ function offlineGM(action,r1,r2,start,pr){
       narr=`${cap(a)}. ${pick(CALM)} ${pick(WORLD)}`;
       st.summary=`${cap(a)}.`;
     }else{
-      const words=S.abilities.join(' ').toLowerCase().split(/\W+/).filter(w=>w.length>3);
-      const uses=words.some(w=>action.toLowerCase().includes(w));
+      const lo=action.toLowerCase();
+      const sk=S.skills.find(k=>k.name.toLowerCase().split(/\W+/).some(w=>w.length>3&&lo.includes(w)));
       const dc=clamp({easy:9,medium:13,hard:16}[S.difficulty]+rnd(-2,2),2,30);
-      const mode=uses?'advantage':'normal';
-      const die=uses?Math.max(r1,r2):r1;
-      const total=die+mod(S.stats[stat])+(uses?prof(S.level):0);
+      const mode=sk?'advantage':'normal';
+      const die=sk?Math.max(r1,r2):r1;
+      const total=die+mod(S.stats[stat])+(sk?skBonus(sk):0);
       const ok=die===20||(die!==1&&total>=dc);
-      st.check={stat,dc,mode,prof:uses,why:''};
+      st.check={stat,dc,mode,skill:sk?sk.name:null,why:''};
       if(ok){
         narr=`${cap(a)}. ${die===20?'It could not have gone better. ':''}${pick(SUCC[stat])} ${pick(WORLD)}`;
         st.xp=rnd(10,25)+(die===20?15:0);
@@ -641,6 +704,11 @@ function offlineGM(action,r1,r2,start,pr){
         st.hp=-dmg;st.xp=rnd(0,5);
       }
       st.summary=`${cap(a)}: ${ok?'success':'failure'}.`;
+      const ms=skillMilestone();
+      if(ms&&ms.stat===stat){
+        const g=OFFSKILL[stat].find(x=>!findSkill(x[0]));
+        if(g){st.skills_learned=[{name:g[0],desc:g[1],stat}];narr+=` Something clicks after all this practice: you have learned ${g[0]}.`}
+      }
     }
     if(pr){
       const dc=clamp({easy:10,medium:13,hard:16}[S.difficulty]+(pr.sev==='deadly'?3:pr.sev==='serious'?1:-2),2,30);
@@ -663,12 +731,12 @@ function setParas(el,text){el.replaceChildren(...clean(text).split(/\n+/).map(s=
 function rollChip(r){
   const res=r.crit==='hit'?'Critical success!':r.crit==='miss'?'Critical fail':r.ok?'Success':'Fail';
   const adv=r.other!=null?` (${r.mode==='advantage'?'advantage':'disadvantage'}, other die ${r.other})`:'';
-  return `<div class="roll ${r.ok?'ok':'bad'}"><span class="rd">${esc(r.die)}</span><span><b>${esc(SNAME[r.stat])}</b>${r.why?' · '+esc(r.why):''}</span><span class="math">d20 ${esc(r.die)}${esc(adv)} ${esc(sg(r.m))}${r.pb?` +${esc(r.pb)} prof`:''} = ${esc(r.total)} vs DC ${esc(r.dc)}</span><span class="res">${res}</span></div>`;
+  return `<div class="roll ${r.ok?'ok':'bad'}"><span class="rd">${esc(r.die)}</span><span><b>${esc(SNAME[r.stat])}</b>${r.why?' · '+esc(r.why):''}</span><span class="math">d20 ${esc(r.die)}${esc(adv)} ${esc(sg(r.m))}${r.pb?` +${esc(r.pb)} ${esc(r.sk&&r.sk!=='prof'?r.sk:'prof')}`:''} = ${esc(r.total)} vs DC ${esc(r.dc)}</span><span class="res">${res}</span></div>`;
 }
 function entryEl(e){
   const el=document.createElement('div');el.className='e '+e.t;
   if(e.t==='you'){const p=document.createElement('p');p.textContent=e.text;el.append(p)}
-  else if(e.t==='sys')el.textContent=e.text;
+  else if(e.t==='sys'||e.t==='skill'){el.className='e sys'+(e.t==='skill'?' skill':'');el.textContent=e.text}
   else{
     if(e.roll)el.insertAdjacentHTML('afterbegin',rollChip(e.roll));
     const body=document.createElement('div');setParas(body,e.text);el.append(body);
@@ -696,22 +764,29 @@ function parseReply(raw){
   return {narr:narr.replace(/```[a-z]*\s*$/i,'').trim(),st:st&&typeof st==='object'?st:{}};
 }
 const strList=(a,n=6)=>Array.isArray(a)?a.map(x=>String(x).trim().slice(0,60)).filter(Boolean).slice(0,n):[];
-function applyState(st,r1,r2,entry){
+function applyState(st,r1,r2,entry,action){
   const c=st.check;
   if(c&&typeof c==='object'&&STATS.includes(String(c.stat).toUpperCase())&&Number.isFinite(+c.dc)){
     const stat=String(c.stat).toUpperCase(),dc=clamp(Math.round(+c.dc),1,40);
     const mode=['advantage','disadvantage'].includes(c.mode)?c.mode:'normal';
     const die=mode==='advantage'?Math.max(r1,r2):mode==='disadvantage'?Math.min(r1,r2):r1;
-    const pb=c.prof?prof(S.level):0,m=mod(S.stats[stat]),total=die+m+pb;
+    const sk=c.skill?findSkill(c.skill):null;
+    const pb=sk?skBonus(sk):c.prof?prof(S.level):0,m=mod(S.stats[stat]),total=die+m+pb;
     const ok=die===20||(die!==1&&total>=dc);
-    entry.roll={stat,dc,mode,die,other:mode==='normal'?null:(die===r1?r2:r1),m,pb,total,ok,why:String(c.why||'').slice(0,60),crit:die===20?'hit':die===1?'miss':''};
+    entry.roll={stat,dc,mode,die,other:mode==='normal'?null:(die===r1?r2:r1),m,pb,sk:sk?sk.name:pb?'prof':'',total,ok,why:String(c.why||'').slice(0,60),crit:die===20?'hit':die===1?'miss':''};
+    const sy=S.style[stat]||(S.style[stat]={n:0,acts:[]});sy.n++;
+    if(action){sy.acts.push(String(action).slice(0,90));sy.acts=sy.acts.slice(-3)}
     S.lastRoll={n:die,ok,cap:`${SNAME[stat]}: ${total} vs DC ${dc} · ${entry.roll.crit==='hit'?'Critical!':ok?'Success':'Fail'}`};
   }
   addLog(entry);
   const gold=Math.round(+st.gold||0);if(gold)S.gold=Math.max(0,S.gold+gold);
   for(const it of strList(st.items_remove)){const i=S.items.findIndex(x=>x.toLowerCase()===it.toLowerCase());if(i>=0)S.items.splice(i,1)}
   for(const it of strList(st.items_add))if(S.items.length<60)S.items.push(it);
-  for(const ab of strList(st.abilities_add,3))if(!S.abilities.some(x=>x.toLowerCase()===ab.toLowerCase())){S.abilities.push(ab);sys(`New ability: ${ab}`)}
+  const usedN=new Set(strList(st.skills_used,10).map(n=>findSkill(n)).filter(Boolean));
+  if(entry.roll&&entry.roll.sk&&entry.roll.sk!=='prof'){const k=findSkill(entry.roll.sk);if(k)usedN.add(k)}
+  for(const k of usedN)useSkill(k);
+  const learned=[...(Array.isArray(st.skills_learned)?st.skills_learned:[]),...strList(st.abilities_add,1)];
+  for(const x of learned)if(learnSkill(x))break;
   if(st.location)S.location=String(st.location).slice(0,60);
   const xp=clamp(Math.round((+st.xp||0)*(DIFF[S.difficulty].xp||1)),0,800);if(xp)gainXP(xp);
   const dh=Math.round(+st.hp||0);if(dh)S.hp=Math.min(maxHp(),S.hp+dh);
@@ -788,7 +863,7 @@ async function takeTurn(action,o={}){
       S.notes=[];
       if(st.challenge===true||pr){S.calm=0;if(pr){S.lastKind=pr.kind;S.forceChallenge=false}}else S.calm=(S.calm||0)+1;
     }
-    const rolled=applyState(st,r1,r2,{t:'gm',text:narr||'…'});
+    const rolled=applyState(st,r1,r2,{t:'gm',text:narr||'…'},start?'':action);
     persist();setBusy(false);renderAll(rolled);
   }catch(e){
     ctl=null;temp.remove();setBusy(false);
@@ -842,8 +917,8 @@ function renderSheet(){
       <button type="button" data-act="maxall">Max out all</button>
     </div>
     ${editMode?`<div class="btns"><button type="button" data-act="lvl" data-d="-1">Level −</button><button type="button" data-act="lvl" data-d="1">Level +</button><button type="button" data-act="heal">Full heal</button><button type="button" data-act="gold">+100 gold</button></div>`:''}
-    <h3>Abilities</h3>${tags(S.abilities,'rmab')}
-    <form class="addrow" data-form="ab"><input placeholder="Add an ability" maxlength="60" aria-label="New ability"><button type="submit">Add</button></form>
+    <h3>Arsenal <small>grows from what you do</small></h3>
+    ${arsenal()}
     <h3>Inventory</h3>${tags(S.items,'rmit')}
     <form class="addrow" data-form="it"><input placeholder="Add an item" maxlength="60" aria-label="New item"><button type="submit">Add</button></form>
     <h3>Goal ${S.goal?`<small>${S.goalPct}%</small>`:''}</h3>
@@ -864,6 +939,17 @@ function renderSheet(){
 }
 const jrOpen={};
 document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.j)jrOpen[e.target.dataset.j]=e.target.open},true);
+function arsenal(){
+  if(!S.skills.length)return '<p class="empty">No skills yet. Keep playing: what you do will teach you new ones.</p>';
+  return `<div class="ars">${S.skills.map((k,i)=>{
+    const pct=k.rank>=5?100:Math.round(k.uses/skNeed(k)*100);
+    return `<div class="sk"><div class="top"><button type="button" class="skn" data-act="useskill" data-v="${i}" title="Use this skill">${esc(k.name)}</button>
+      <span class="rk">${RANK[k.rank-1]} <span class="pips" aria-label="Rank ${k.rank} of 5">${[1,2,3,4,5].map(r=>`<i class="${r<=k.rank?'on':''}"></i>`).join('')}</span> +${skBonus(k)}</span></div>
+      ${k.desc?`<p>${esc(k.desc)}</p>`:''}
+      <div class="trk" title="Progress to next rank"><i style="width:${pct}%"></i></div>
+      <div class="meta"><span>${k.origin==='start'?'Starting skill':`Learned on turn ${esc(k.turn)}`}${k.rank<5?` · ${k.uses}/${skNeed(k)} uses to ${RANK[k.rank]}`:' · Maxed'}</span>${editMode?`<button type="button" data-act="rmskill" data-v="${i}">Remove</button>`:''}</div></div>`;
+  }).join('')}</div>`;
+}
 function journal(){
   const ents=Object.entries(S.codex);
   const lines=[...S.chapters.map((c,i)=>`<div class="ln"><b>Chapter ${i+1} · turns ${esc(c.from)} to ${esc(c.to)}</b><br>${esc(c.text)}</div>`),...S.mem.map(l=>{const m=l.match(/^(Turn \d+):\s*(.*)$/s);return `<div class="ln">${m?`<b>${esc(m[1])}</b> ${esc(m[2])}`:esc(l)}</div>`})];
@@ -884,6 +970,8 @@ function renderAll(rolled){
 function openGame(fresh){
   if(!S.codex||typeof S.codex!=='object'||Array.isArray(S.codex))S.codex={};
   if(!Array.isArray(S.chapters))S.chapters=[];
+  if(!Array.isArray(S.skills)){S.skills=(Array.isArray(S.abilities)?S.abilities:[]).map(n=>mkSkill(n,'start'));delete S.abilities}
+  if(!S.style||typeof S.style!=='object')S.style={};
   $('#setup').hidden=true;$('#play').hidden=false;
   editMode=false;renderLog();renderAll();persist();
   if(fresh||!S.log.some(e=>e.t==='gm'))takeTurn('',{start:true});
@@ -901,7 +989,6 @@ $('#say').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isC
 document.addEventListener('submit',e=>{
   const f=e.target.closest('[data-form]');if(!f||!S)return;
   e.preventDefault();const v=f.querySelector('input').value.trim().slice(0,300);if(!v)return;
-  if(f.dataset.form==='ab'){S.abilities.push(v.slice(0,60));note(`The player now has the ability: ${v}.`)}
   if(f.dataset.form==='it')S.items.push(v.slice(0,60));
   if(f.dataset.form==='goal'){S.goal=v;S.goalPct=0;S.goalDone=false;sys(`New goal: ${v}`);note(`The player set a new goal: ${v}.`)}
   persist();renderAll();
@@ -935,7 +1022,7 @@ document.addEventListener('click',async e=>{
       break}
     case 'import':{
       try{const g=decode($('#imp').value);if(!g||typeof g.world!=='string'||!g.stats)throw 0;
-        g.id=g.id||'g'+Date.now().toString(36);for(const k of ['log','mem','turns','notes','items','abilities','chapters'])if(!Array.isArray(g[k]))g[k]=[];
+        g.id=g.id||'g'+Date.now().toString(36);for(const k of ['log','mem','turns','notes','items','chapters'])if(!Array.isArray(g[k]))g[k]=[];
         g.train=g.train||{};S=g;openGame(false)}
       catch{$('#impmsg').textContent='That code did not work. Copy the whole code, starting with AW1.'}
       break}
@@ -963,7 +1050,8 @@ document.addEventListener('click',async e=>{
     case 'lvl':S.level=clamp(S.level+dd,1,MAXLV);S.xp=0;S.hp=Math.min(S.hp,maxHp());persist();renderAll();break;
     case 'heal':S.hp=maxHp();persist();renderAll();break;
     case 'gold':S.gold+=100;persist();renderAll();break;
-    case 'rmab':S.abilities.splice(+v,1);persist();renderAll();break;
+    case 'rmskill':S.skills.splice(+v,1);persist();renderAll();break;
+    case 'useskill':{const k=S.skills[+v];if(!k)break;const sy=$('#say');sy.value=`I use ${k.name} to `;$('#play').dataset.tab='story';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='story'));sy.focus();sy.setSelectionRange(sy.value.length,sy.value.length);break}
     case 'rmit':S.items.splice(+v,1);persist();renderAll();break;
     case 'rmmem':{const k=Object.keys(S.codex)[+v];if(k!==undefined){delete S.codex[k];persist();renderSheet()}break}
     case 'diff':if(v!==S.difficulty){S.difficulty=v;S.hp=Math.min(S.hp,maxHp());sys(`Difficulty is now ${DIFF[v].name}.`);note(`The player changed the difficulty to ${DIFF[v].name}.`);persist();renderAll()}break;

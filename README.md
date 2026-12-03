@@ -5,7 +5,7 @@ A text role-playing game where you describe any situation, play as anyone, and a
 ## How to play
 
 1. **The situation:** write any world and what's happening (or pick a starter: dragon kingdom, zombie outbreak, space station, superhero city, pirate seas, wizard school).
-2. **Who you play:** a name, who you are, and any abilities or powers. They really work in the story.
+2. **Who you play:** a name, who you are, and your starting skills and powers. They really work in the story. This is the only time you choose skills; after this you earn them (see Arsenal).
 3. **Difficulty:**
    - **Easy:** trouble now and then, with breathers in between, never deadly. Low DCs, light damage, extra HP. At 0 HP you get knocked out, never killed.
    - **Medium:** trouble every couple of turns, sometimes deadly. Enemies use tactics, and 1 in 4 rests gets interrupted. XP ×1.25. At 0 HP you roll a death save (10 or higher keeps you alive).
@@ -29,6 +29,15 @@ A text role-playing game where you describe any situation, play as anyone, and a
 - **Rest** to recover HP (half on Hard).
 - **Edit stats freely** / **Max out all** on the sheet whenever you want to be overpowered.
 - Start a message with **Ask the GM** `(OOC)` to ask the Game Master a question out of character.
+
+## Arsenal: skills you earn
+
+Your skills live in the **Arsenal** on the character sheet.
+
+- **Starting skills** come from setup. Starting at a higher level gives them a higher rank (rank 4 at level 20).
+- **Ranks:** Novice, Adept, Expert, Master, Legendary. Each rank adds +1 on top of your proficiency bonus whenever the skill applies to a roll. Skills rank up with use: each rank needs more uses than the last (2× rank on Easy, 3× on Medium, 4× on Hard).
+- **New skills come from what you do.** Keep sneaking and you might learn "Shadow Step"; keep talking enemies down and you might learn "Peacemaker's Voice". The Game Master names them to fit your world. The game tracks your play style, and when you keep relying on the same kind of action it nudges the Game Master to reward it. Skills are earned, never granted on request, and there's no way to add one by hand during play.
+- Tap a skill to start typing "I use [skill] to…".
 
 ## Memory
 
