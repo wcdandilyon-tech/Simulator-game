@@ -16,7 +16,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#f2ecf6,#150e1a);--panel:light-dark(#fffdfe,#1f1626);--panel2:light-dark(#ebe2f1,#2c2035);
 --ink:light-dark(#1d1425,#f3ecf7);--mute:light-dark(#655872,#b6a9c4);--line:light-dark(#d8cce2,#3c2f48);
---die:#d42f4a;--vio:light-dark(#5b3ec4,#ab93ff);--bad:light-dark(#b81f3a,#ff7086);
+--die:#d42f4a;--vio:light-dark(#5b3ec4,#ab93ff);--gold:light-dark(#9a4f00,#ffb45c);--bad:light-dark(#b81f3a,#ff7086);
 --title:'Cinzel',Georgia,serif;--story:'Spectral',Georgia,serif;--ui:'Alegreya Sans',system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -207,6 +207,24 @@ select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:10
 .fcard li.out{color:var(--mute);text-decoration:line-through}
 .fcard li.out b::after{content:" (outgrown)";font-weight:400;text-decoration:none}
 .sk.pv{border-left:4px solid var(--vio)}
+.e.gear{border:1.5px solid var(--gold);border-style:solid;color:var(--ink);font-weight:500}
+.ginfo{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.gcard{--rc:var(--mute);border:1px solid var(--line);border-left:4px solid var(--rc);border-radius:12px;padding:8px 12px 10px}
+.gcard.r1{--rc:light-dark(#27702c,#7bd88f)}.gcard.r2{--rc:light-dark(#1f5fbf,#7fb2ff)}.gcard.r3{--rc:var(--vio)}.gcard.r4{--rc:var(--gold)}.gcard.r5{--rc:var(--bad)}
+.gcard.off{border-style:dashed;border-left-style:solid}
+.gcard .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gcard .rar{font-size:12px;font-weight:800;border:1.5px solid var(--rc);color:var(--rc);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.gcard .lv{margin-left:auto;font:800 15px var(--title);color:var(--rc);white-space:nowrap}
+.gcard .fm{font-size:13px;color:var(--mute);margin-top:2px}
+.gcard p{margin:6px 0 0;font-size:15px;color:var(--mute);line-height:1.35}
+.gcard p.nodesc{font-style:italic}
+.gcard ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.35}
+.gcard .trk{height:5px;margin-top:8px}.gcard .trk i{background:var(--rc)}
+.gcard .meta{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:4px}
+.gcard .gb{display:flex;gap:6px;margin-left:auto}
+.gcard .gb button{min-height:32px;padding:0 10px;font-size:13px}
+.perkx{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.tagx .mk{color:var(--gold);font-size:17px}
 .pvn{font-size:16px;padding:6px 0;overflow-wrap:anywhere}
 .jr{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:8px}
 .jr summary{font-size:16px}
@@ -268,6 +286,8 @@ select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:10
       <textarea id="abil" rows="4" placeholder="Sword fighting: trained by the royal guard&#10;Invisibility&#10;Talking to machines: they answer back"></textarea>
       <label for="pasv">Passive traits <span class="hint">optional; always on, no action needed. You adapt into more by enduring things in the story.</span></label>
       <textarea id="pasv" rows="2" placeholder="Iron gut: poison barely affects me&#10;Night eyes"></textarea>
+      <label for="sgear">Starting gear <span class="hint">optional; weapons, armor, tools or keepsakes, one per line. Gear levels up with you. Add a colon to describe a piece.</span></label>
+      <textarea id="sgear" rows="2" placeholder="Grandfather's revolver: it has never jammed&#10;Leather jacket"></textarea>
     </fieldset>
 
     <fieldset>
@@ -417,12 +437,12 @@ const RATING={
     gm:'MATURE (the player is an adult who opted in). Graphic violence and gore, strong profanity, horror and dark themes such as crime, addiction, cruelty and moral grey areas are allowed when they serve the story; do not soften them. Romance between adult characters is allowed, but keep anything sexual non-explicit and fade to black. Never include sexual content involving anyone under 18, and never depict sexual violence.'}
 };
 const PRESETS=[
-  {n:'Dragon kingdom',world:"The kingdom of Vael is burning. A black dragon named Morthrax has made a lair in the capital's ruined cathedral, the king has fled, and bandit lords are carving up what is left. Refugees crowd the roads, and rumors say the dragon is guarding something it stole.",name:'Aldric',who:'A disgraced knight of the royal guard, stripped of rank for a crime you did not commit',abil:'Swordsmanship: years of royal guard drills; a longsword moves like part of your arm\nShield wall: brace behind your shield to stop blows, arrows and charges, and guard the people beside you\nHorse riding: ride hard, fight from the saddle and keep a panicked horse under control\nReading old runes: decipher the ancient runes on ruins, relics and stolen treasures',goal:'Find out what the dragon is guarding, then slay it, tame it or bargain with it.'},
-  {n:'Zombie outbreak',world:'Day 12 of the outbreak in Port Halden, a rainy coastal city. The infected are fast at night and slow by day. The power grid is failing, gangs hold the bridges, and a radio broadcast says the last evacuation boat leaves the harbor in three days.',name:'Sam Reyes',who:'An off-duty paramedic with a dented bicycle and a stubborn streak',abil:'First aid: patch wounds, splint bones and keep people alive with whatever is at hand\nParkour: vault, climb and leap across rooftops, fences and wrecked cars at speed\nLockpicking: open doors, padlocks and cabinets with picks or improvised tools\nStaying calm under pressure: think clearly and act steadily when everything goes wrong',goal:'Reach the harbor and get on the evacuation boat within three days.'},
-  {n:'Silent space station',world:'Kessler Deep, a mining station orbiting a violet gas giant, stopped transmitting nine days ago. Your salvage ship has just docked. The lights flicker, the air smells of ozone, and someone has scratched words into the airlock door from the inside.',name:'Vex',who:'A salvage pilot who owes money to very dangerous people',abil:'Piloting: fly anything from a shuttle to a salvage hauler, even through debris\nHacking: break into station systems, doors, logs and security drones\nZero-g movement: move fast and precisely in zero gravity, pushing off walls to aim and dodge\nPlasma cutter: slice through hull plating, doors and anything that gets too close',goal:'Find out what happened to the crew, recover something valuable and get out alive.'},
-  {n:'Superhero city',world:"Neon Harbor's heroes vanished in a single night. Now the Syndicate runs the city from a tower of black glass, and tonight they plan to switch off every light in the city for good.",name:'Spark',who:'A sixteen-year-old who woke up this morning able to do impossible things',abil:'Super strength: lift cars, punch through walls and hit far harder than any human\nFlight: fly through the city at high speed, carrying yourself and maybe one other person\nLightning from my hands: throw crackling bolts that stun, burn or power machines',goal:"Stop the Syndicate's blackout before midnight."},
-  {n:'Pirate seas',world:'The Shattered Isles: a thousand islands, three empires and one legendary treasure map torn into seven pieces. You hold one piece, a leaky sloop and a crew of four who are mostly loyal.',name:'Captain Marlow',who:'A newly elected pirate captain with a big mouth and a bigger debt',abil:'Swordplay: fight with a cutlass, fast and dirty, on decks, docks and in taverns\nSailing: handle a ship in any weather, read the wind and outrun pursuers\nSilver tongue: talk your way into deals, out of trouble and into people\'s trust\nPistol shooting: hit what you aim at with a flintlock, even from a rolling deck',goal:'Collect all seven map pieces and find the treasure.'},
-  {n:'Wizard school',world:'Your first week at Gloamhollow Academy of the Arcane. Students are vanishing one by one, the headmistress pretends nothing is wrong, and the restricted wing of the library hums at night.',name:'Wren',who:'A first-year student with a rare and unpredictable kind of magic',abil:'Wild magic: cast powerful spells that work, but never quite the way you expect\nTalking to animals: speak with animals and understand what they say back\nAlchemy: brew potions, poisons and strange concoctions from what you can find',goal:'Uncover who is making students vanish.'},
+  {n:'Dragon kingdom',world:"The kingdom of Vael is burning. A black dragon named Morthrax has made a lair in the capital's ruined cathedral, the king has fled, and bandit lords are carving up what is left. Refugees crowd the roads, and rumors say the dragon is guarding something it stole.",name:'Aldric',who:'A disgraced knight of the royal guard, stripped of rank for a crime you did not commit',abil:'Swordsmanship: years of royal guard drills; a longsword moves like part of your arm\nShield wall: brace behind your shield to stop blows, arrows and charges, and guard the people beside you\nHorse riding: ride hard, fight from the saddle and keep a panicked horse under control\nReading old runes: decipher the ancient runes on ruins, relics and stolen treasures',gear:'Longsword: your father\'s blade, notched from the border wars\nKite shield: painted with the royal crest',goal:'Find out what the dragon is guarding, then slay it, tame it or bargain with it.'},
+  {n:'Zombie outbreak',world:'Day 12 of the outbreak in Port Halden, a rainy coastal city. The infected are fast at night and slow by day. The power grid is failing, gangs hold the bridges, and a radio broadcast says the last evacuation boat leaves the harbor in three days.',name:'Sam Reyes',who:'An off-duty paramedic with a dented bicycle and a stubborn streak',abil:'First aid: patch wounds, splint bones and keep people alive with whatever is at hand\nParkour: vault, climb and leap across rooftops, fences and wrecked cars at speed\nLockpicking: open doors, padlocks and cabinets with picks or improvised tools\nStaying calm under pressure: think clearly and act steadily when everything goes wrong',gear:'Dented crowbar: opens doors and ends arguments\nPocket med kit: bandages, painkillers and a suture needle',goal:'Reach the harbor and get on the evacuation boat within three days.'},
+  {n:'Silent space station',world:'Kessler Deep, a mining station orbiting a violet gas giant, stopped transmitting nine days ago. Your salvage ship has just docked. The lights flicker, the air smells of ozone, and someone has scratched words into the airlock door from the inside.',name:'Vex',who:'A salvage pilot who owes money to very dangerous people',abil:'Piloting: fly anything from a shuttle to a salvage hauler, even through debris\nHacking: break into station systems, doors, logs and security drones\nZero-g movement: move fast and precisely in zero gravity, pushing off walls to aim and dodge\nPlasma cutter: slice through hull plating, doors and anything that gets too close',gear:'Patched vac suit: keeps you breathing, mostly\nMag boots: lock you to any metal deck',goal:'Find out what happened to the crew, recover something valuable and get out alive.'},
+  {n:'Superhero city',world:"Neon Harbor's heroes vanished in a single night. Now the Syndicate runs the city from a tower of black glass, and tonight they plan to switch off every light in the city for good.",name:'Spark',who:'A sixteen-year-old who woke up this morning able to do impossible things',abil:'Super strength: lift cars, punch through walls and hit far harder than any human\nFlight: fly through the city at high speed, carrying yourself and maybe one other person\nLightning from my hands: throw crackling bolts that stun, burn or power machines',gear:'Homemade mask: a ski mask with a lightning bolt drawn on in marker',goal:"Stop the Syndicate's blackout before midnight."},
+  {n:'Pirate seas',world:'The Shattered Isles: a thousand islands, three empires and one legendary treasure map torn into seven pieces. You hold one piece, a leaky sloop and a crew of four who are mostly loyal.',name:'Captain Marlow',who:'A newly elected pirate captain with a big mouth and a bigger debt',abil:'Swordplay: fight with a cutlass, fast and dirty, on decks, docks and in taverns\nSailing: handle a ship in any weather, read the wind and outrun pursuers\nSilver tongue: talk your way into deals, out of trouble and into people\'s trust\nPistol shooting: hit what you aim at with a flintlock, even from a rolling deck',gear:'Cutlass: chipped, trusty and always within reach\nFlintlock pistol: one shot, so make it count',goal:'Collect all seven map pieces and find the treasure.'},
+  {n:'Wizard school',world:'Your first week at Gloamhollow Academy of the Arcane. Students are vanishing one by one, the headmistress pretends nothing is wrong, and the restricted wing of the library hums at night.',name:'Wren',who:'A first-year student with a rare and unpredictable kind of magic',abil:'Wild magic: cast powerful spells that work, but never quite the way you expect\nTalking to animals: speak with animals and understand what they say back\nAlchemy: brew potions, poisons and strange concoctions from what you can find',gear:'Secondhand wand: it sparks when you are nervous',goal:'Uncover who is making students vanish.'},
   {n:'Blank page',world:'',name:'',who:'',abil:'',goal:''}
 ];
 
@@ -670,7 +690,7 @@ $('#newgame').addEventListener('submit',e=>{
   const nogoal=$('#nogoal').checked;
   S={v:1,id:'g'+Date.now().toString(36),created:Date.now(),world,
     name:$('#cname').value.trim()||'The Stranger',who:$('#who').value.trim(),
-    skills:[],style:{},foes:[],combos:{},endure:{},startSkills:parseSkills($('#abil').value),startPassives:parseSkills($('#pasv').value),
+    skills:[],gear:[],style:{},foes:[],combos:{},endure:{},startSkills:parseSkills($('#abil').value),startPassives:parseSkills($('#pasv').value),
     difficulty:D.diff,mature:D.mature,goal:nogoal?'':$('#goal').value.trim(),brain:D.brain,level:D.level,xp:0,
     stats:{...D.stats},train:{},points:0,gold:0,items:[],location:'',goalPct:0,goalDone:false,dead:false,hp:1,
     log:[],mem:[],codex:{},chapters:[],turns:[],notes:[],turn:0,lastRoll:null};
@@ -679,6 +699,7 @@ $('#newgame').addEventListener('submit',e=>{
   for(const [list,kind] of [[S.startSkills,null],[S.startPassives,'passive']])
     for(const x of list)if(!S.skills.some(k=>k.name.toLowerCase()===x.name.toLowerCase()))S.skills.push(mkSkill(x.name,'start',x.desc,'',Object.assign({custom:!!x.desc},kind?{kind}:{})));
   delete S.startSkills;delete S.startPassives;
+  for(const x of parseSkills($('#sgear').value).slice(0,10))addGear({...x,custom:!!x.desc},'start',S.level);
   openGame(true);
 });
 
@@ -968,10 +989,84 @@ function pressure(){
   return {sev,kind:k[0],desc:k[1],escalate:escalate&&!due,foe};
 }
 
+/* ---------- gear that levels up with the player ---------- */
+const SLOTS=['weapon','armor','tool','trinket'],SLOTN={weapon:'Weapon',armor:'Armor',tool:'Tool',trinket:'Trinket'};
+const RARITY=['Common','Uncommon','Rare','Epic','Legendary','Mythic'],GEAR_EQUIP=6,GEAR_CAP=30;
+const gearTier=g=>clamp(Math.floor(g.level/5),0,5),gearBonus=g=>1+gearTier(g),gearNeed=g=>60*g.level;
+const perksOwed=g=>Math.min(6,Math.floor(g.level/5))-g.perks.length,nextPerkLv=g=>(g.perks.length+1)*5;
+const SLOTRX={weapon:/\b(sword|longsword|shortsword|broadsword|greatsword|blade|sabre|saber|cutlass|rapier|katana|scimitar|axe|hatchet|bow|longbow|crossbow|knife|dagger|dirk|spear|lance|pike|halberd|trident|gun|pistol|revolver|rifle|shotgun|musket|flintlock|blaster|wand|staff|hammer|warhammer|mace|club|flail|whip|sling|crowbar|bat|machete|scythe|sickle|baton|nunchucks|claw|launcher|cannon)s?\b/i,
+  armor:/\b(armou?r|shield|buckler|helm|helmet|mail|chainmail|plate|breastplate|cuirass|vest|suit|cloak|coat|jacket|robe|boot|glove|gauntlet|bracer|greaves|mask|hood|cape|gambeson|harness|exosuit)s?\b/i,
+  trinket:/\b(ring|amulet|necklace|charm|talisman|pendant|locket|coin|token|medal|medallion|crown|circlet|bracelet|earring|idol|relic|gem|jewel|crystal|orb|rune|totem|feather|photo|photograph|keepsake|rosary)s?\b/i};
+const inferSlot=n=>SLOTS.find(k=>SLOTRX[k]&&SLOTRX[k].test(n))||'tool';
+const gearEq=()=>S.gear.filter(g=>g.equipped);
+const armorVal=()=>gearEq().filter(g=>g.slot==='armor').reduce((a,g)=>a+gearBonus(g),0);
+const exactGear=n=>{const l=String(n||'').trim().toLowerCase();return l?S.gear.find(g=>g.name.toLowerCase()===l)||null:null};
+function findGear(name){
+  const n=String(name||'').trim().toLowerCase();if(!n)return null;
+  return exactGear(n)||S.gear.find(g=>g.was&&g.was.toLowerCase()===n)||S.gear.find(g=>{const m=g.name.toLowerCase();return (n.length>3&&m.includes(n))||(m.length>3&&n.includes(m))})||null;
+}
+function addGear(x,origin,lvDef){
+  const o=x&&typeof x==='object'?x:{name:x};
+  const name=String(o.name||'').trim().replace(/\s+/g,' ').slice(0,60);
+  if(!name||S.gear.length>=GEAR_CAP||exactGear(name))return null;
+  const sl=String(o.slot||'').toLowerCase(),d=String(o.desc||'').trim().slice(0,200);
+  const g={name,desc:d,slot:SLOTS.includes(sl)?sl:inferSlot(name),level:clamp(Math.round(+o.level)||lvDef,Math.max(1,S.level-3),S.level),xp:0,
+    equipped:gearEq().length<GEAR_EQUIP,perks:[],origin,turn:S.turn||0,uses:0,acts:[],custom:!!(o.custom&&d)};
+  S.gear.push(g);
+  const ii=S.items.findIndex(t=>t.toLowerCase()===name.toLowerCase());if(ii>=0)S.items.splice(ii,1);
+  return g;
+}
+const gearTag=g=>`${g.name} (${SLOTN[g.slot].toLowerCase()}, level ${g.level} ${RARITY[gearTier(g)]}, +${gearBonus(g)}${g.equipped?'':', in your pack'})`;
+function gearCatch(){
+  const ups=[];
+  for(const g of S.gear){
+    const l0=g.level,t0=gearTier(g);
+    while(g.level<Math.min(S.level,MAXLV)&&g.xp>=gearNeed(g)){g.xp-=gearNeed(g);g.level++}
+    if(g.level>=S.level)g.xp=Math.min(g.xp,gearNeed(g));
+    if(g.level>l0)ups.push(`${g.name} reached level ${g.level}${gearTier(g)>t0?`: now ${RARITY[gearTier(g)]}, +${gearBonus(g)}, with a new perk on the way`:''}`);
+  }
+  if(ups.length)addLog({t:'gear',text:`Your gear grows with you. ${ups.join('. ')}.`});
+}
+function gearGrow(xp,used){
+  for(const g of S.gear){const n=(g.equipped?xp:0)+(used.has(g)?Math.max(5,xp):0);if(n>0)g.xp+=n}
+  gearCatch();
+}
+function applyGearPerks(list){
+  if(!Array.isArray(list))return;
+  for(const p of list.slice(0,8)){
+    if(!p||typeof p!=='object')continue;
+    const g=exactGear(p.gear)||findGear(p.gear);if(!g||perksOwed(g)<=0)continue;
+    const name=String(p.perk||p.name||'').trim().slice(0,40);
+    if(!name||g.perks.some(x=>x.name.toLowerCase()===name.toLowerCase()))continue;
+    const eff=String(p.effect||'').trim().slice(0,160),old=g.name;
+    g.perks.push({name,effect:eff,lv:nextPerkLv(g)});
+    const rn=typeof p.rename==='string'?p.rename.trim().replace(/\s+/g,' ').slice(0,60):'';
+    const ok=rn&&!/^(null|none|no|n\/a)$/i.test(rn)&&rn.toLowerCase()!==old.toLowerCase()&&!exactGear(rn);
+    if(ok){g.was=old;g.name=rn}
+    const d=typeof p.desc==='string'?p.desc.trim().slice(0,200):'';if(d&&!/^null$/i.test(d)&&!g.custom)g.desc=d;
+    addLog({t:'gear',text:`${old} gains a perk: ${name}${eff?`. ${eff.replace(/[.\s]+$/,'')}`:''}.${ok?` It evolves into ${rn}.`:''}`});
+  }
+}
+const gearDue=()=>S.gear.filter(g=>perksOwed(g)>0).slice(0,3);
+function gearMilestoneLine(){
+  const l=gearDue();if(!l.length)return '';
+  return `\nGEAR MILESTONE: the player's gear has grown with them. ${l.map(g=>`${g.name} (${g.slot}, now level ${g.level} ${RARITY[gearTier(g)]}) needs ${perksOwed(g)} new perk${perksOwed(g)>1?'s':''}${g.acts.length?`; recently used to: "${g.acts.join('"; "')}"`:''}${g.perks.length?`; it already has ${g.perks.map(p=>p.name).join(', ')}`:''}${g.custom?'; keep its description, the player wrote it':''}`).join('. ')}. Add one "gear_perks" entry per perk: a short perk name and a one-sentence effect shaped by how the player has used it, in this world's style. Each perk is a real, specific edge, not just a bigger number. At Rare and above a piece may also evolve: give it a new name in "rename" that keeps it recognizable (a "Dented crowbar" might become "The Breaker"), otherwise null. In "desc", rewrite its description to match its new power. Show the change in the narration if the moment fits.`;
+}
+const gearDescDue=()=>S.gear.filter(g=>!g.desc).slice(0,6);
+function gearDescLine(){
+  const l=gearDescDue();if(!l.length)return '';
+  return `\nDESCRIBE GEAR: in "gear_desc", write one vivid sentence for each of these GEAR pieces saying what it is and what it can do at its level, in this world's style: ${l.map(g=>`${g.name} (${g.slot}, level ${g.level} ${RARITY[gearTier(g)]})`).join('; ')}.`;
+}
+const gearLines=()=>S.gear.length?S.gear.map(g=>`- ${g.name} [${g.slot}, ${g.equipped?'equipped':'in pack'}]: level ${g.level} ${RARITY[gearTier(g)]}, +${gearBonus(g)} to checks it helps${g.slot==='armor'&&g.equipped?`, absorbs up to ${gearBonus(g)} damage a turn`:''}${g.was?`, formerly called ${g.was}`:''}${g.desc?'. '+g.desc.replace(/[.\s]+$/,''):''}.${g.perks.length?` Perks: ${g.perks.map(p=>p.name+(p.effect?` (${p.effect.replace(/[.\s]+$/,'')})`:'')).join('; ')}.`:''}`).join('\n'):'(none yet)';
+const OFFPERK={weapon:[['Keen Edge','It finds the gaps in any armor.'],['Swift Strikes','It moves faster in your hands than it should.'],['Brutal Impact','Its hits stagger even bigger foes.'],['Unbreakable','Nothing seems able to break it.'],['Hunter\'s Instinct','It seems to guide your hand toward weak points.'],['Feared Name','Enemies who know it hesitate.']],
+  armor:[['Reinforced','It turns aside blows that would have cut deep.'],['Fitted','It moves with you like your own skin.'],['Weatherproof','Rain, fire and frost barely reach you through it.'],['Deflection','Glancing blows slide right off.'],['Second Skin','You barely notice you are wearing it.'],['Bulwark','It holds firm against crushing force.']],
+  tool:[['Reliable','It works every time, even in a pinch.'],['Precision','Fine work comes easier with it.'],['Rugged','It survives drops, soakings and abuse.'],['Versatile','It handles jobs it was never made for.'],['Quick Draw','It is in your hand the moment you need it.'],['Masterwork','It works as well as the best of its kind.']],
+  trinket:[['Lucky','Fortune bends your way a little more often.'],['Warding','Curses and ill luck slide off you.'],['Heartening','Holding it steadies your nerve.'],['Whispering','Sometimes it hums a warning.'],['Bonded','It feels like part of you.'],['Fated','It always finds its way back to you.']]};
+
 /* ---------- prompt building ---------- */
 const skLines=l=>l.length?l.map(k=>`- ${k.name}: ${RANK[k.rank-1]}, rank ${k.rank} of 5, +${skBonus(k)} to checks it applies to${k.stat?`, usually ${SNAME[k.stat]}`:''}${k.from?`, a fusion of ${k.from.join(' + ')}`:''}${k.desc?'. '+k.desc:''}`).join('\n'):'(none yet)';
 function sheetLine(){
-  return `Level ${S.level} (proficiency +${prof(S.level)}) · HP ${S.hp}/${maxHp()} · ${STATS.map(k=>`${k} ${S.stats[k]} (${mod(S.stats[k])>=0?'+':''}${mod(S.stats[k])})`).join(', ')} · Gold ${S.gold} · Items: ${S.items.join(', ')||'none'} · Arsenal: ${S.skills.filter(k=>k.kind!=='passive').map(k=>`${k.name} (${RANK[k.rank-1]}, +${skBonus(k)})`).join(', ')||'none'} · Passive traits: ${S.skills.filter(k=>k.kind==='passive').map(k=>`${k.name} (${RANK[k.rank-1]}, +${skBonus(k)})`).join(', ')||'none'} · Location: ${S.location||'unknown'}${S.goal?` · Goal progress ${S.goalPct}%`:''}`;
+  return `Level ${S.level} (proficiency +${prof(S.level)}) · HP ${S.hp}/${maxHp()} · ${STATS.map(k=>`${k} ${S.stats[k]} (${mod(S.stats[k])>=0?'+':''}${mod(S.stats[k])})`).join(', ')} · Gold ${S.gold} · Items: ${S.items.join(', ')||'none'} · Equipped gear: ${gearEq().map(g=>`${g.name} (lv ${g.level}, +${gearBonus(g)})`).join(', ')||'none'} · Arsenal: ${S.skills.filter(k=>k.kind!=='passive').map(k=>`${k.name} (${RANK[k.rank-1]}, +${skBonus(k)})`).join(', ')||'none'} · Passive traits: ${S.skills.filter(k=>k.kind==='passive').map(k=>`${k.name} (${RANK[k.rank-1]}, +${skBonus(k)})`).join(', ')||'none'} · Location: ${S.location||'unknown'}${S.goal?` · Goal progress ${S.goalPct}%`:''}`;
 }
 function rulesText(){
   const d=DIFF[S.difficulty];
@@ -986,6 +1081,8 @@ ARSENAL (the character's active skills and powers; they really work, and higher 
 ${skLines(S.skills.filter(k=>k.kind!=='passive'))}
 PASSIVE TRAITS (always on, no action needed; apply them automatically whenever they matter):
 ${skLines(S.skills.filter(k=>k.kind==='passive'))}
+GEAR (equipment that levels up with the character; up to ${GEAR_EQUIP} pieces equipped, the rest in their pack):
+${gearLines()}
 
 DIFFICULTY: ${d.name}. ${d.gm} Check DCs: ${d.dc[0]}-${d.dc[1]}. Damage per enemy hit: ${d.dmg} HP (more from huge threats).
 
@@ -1037,22 +1134,31 @@ SKILLS GROW FROM WHAT THE PLAYER DOES
 - List in "endured" up to 3 short lowercase tags for hardships or conditions the player suffered or was exposed to this turn (for example "poison", "cold", "fire", "fear", "falling", "hunger", "darkness", "dark magic").${Object.keys(S.endure||{}).length?` Reuse these existing tags when they fit: ${Object.keys(S.endure).slice(0,30).join(', ')}.`:''} Repeated exposure lets the character adapt: when the turn says PASSIVE MILESTONE, or after something truly extreme, add a passive trait to "skills_learned" with "type":"passive".
 - The player can rewrite any skill's name, description, stat and rank on their sheet. The ARSENAL above is always the current truth: each skill works the way its description says.
 
+GEAR LEVELS UP WITH THE PLAYER
+- GEAR is equipment the character keeps: weapons, armor, tools and keepsakes. Each piece has a level that never goes above the player's, a rarity (Common at levels 1-4, Uncommon 5-9, Rare 10-14, Epic 15-19, Legendary 20-24, Mythic 25-30) and a bonus from +1 to +6. Higher-level gear must feel clearly stronger in the story: weapons cut deeper and drop enemies faster, armor turns aside heavier blows, tools do harder jobs, keepsakes bend luck. Perks really work as described.
+- When a piece of gear clearly helps a check, set "gear" in check to its exact name: the game adds its bonus on top of any skill or proficiency bonus. EQUIPPED gear is in hand or worn; getting a PACK piece out takes a moment.
+- List every GEAR piece the player actively used this turn in "gear_used" (exact names). Equipped gear grows as the player earns XP, and faster with use.
+- Equipped armor is applied by the game: put the full damage in "hp" before armor, and the game subtracts the armor (up to its total bonus, at most half the damage). Just describe the armor taking the blow.
+- New equipment worth keeping (weapons, armor, tools, keepsakes) goes in "gear_add" at level ${Math.max(1,S.level-3)}-${S.level} (better finds closer to ${S.level}). Consumables, supplies, loot, keys and quest objects go in "items_add". Lost, broken, stolen, sold or given-away gear goes in "items_remove" with its exact name.
+- Gear grows by leveling with the player, not through the story: a smith or tinkerer can repair or restyle a piece, but its level and perks only come from growth. The player can edit their gear on their sheet; the GEAR list is always the current truth.
+
 FORMAT OF EVERY REPLY
 First the narration: ${S.brain==='fast'?'80-150':'100-200'} words, second person ("you"), present tense, vivid and concrete. Name NPCs and give them motives. No headings, no bullet lists, no markdown, no dice numbers (the game shows the roll). End on a moment where the player must decide what to do.
 NEVER offer, list, suggest or hint at choices or possible actions: no "you could...", no "will you X or Y?", no "options include". NPCs may make requests or demands in character, but never present the player with a menu. The player figures out what to do entirely on their own.
 Then a line containing only ${MARK} and after it one JSON object and nothing else:
-{"check":{"stat":"DEX","dc":13,"mode":"normal","skill":"Parkour","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"skills_used":["Parkour"],"skills_learned":[],"skill_desc":{},"passives_triggered":[],"endured":[],"foes":[{"name":"Dutch","tier":"elite","status":"active","level":4,"mind":"cunning","desc":"Leader of the bridge gang."}],"adapt":[],"location":"Short place name","goal":0,"goal_done":false,"challenge":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
+{"check":{"stat":"DEX","dc":13,"mode":"normal","skill":"Parkour","gear":null,"prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"skills_used":["Parkour"],"skills_learned":[],"skill_desc":{},"passives_triggered":[],"endured":[],"gear_add":[],"gear_used":[],"gear_perks":[],"gear_desc":{},"foes":[{"name":"Dutch","tier":"elite","status":"active","level":4,"mind":"cunning","desc":"Leader of the bridge gang."}],"adapt":[],"location":"Short place name","goal":0,"goal_done":false,"challenge":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
 - "check" is null when no roll was needed. "mode" is normal, advantage or disadvantage.
 - "goal" is how many percentage points closer the goal got this turn (0 to 30, negative for a setback); "goal_done" is true only when the goal is truly complete.
 - "foes" lists every enemy involved this turn, using exact names for known ones: tier minion, regular, elite or boss; status "active" (present and hostile), "fled" (escaped), "defeated" (beaten but alive), "dead", or "ally" (no longer an enemy). A nameless group can be one entry ("Bridge gang thugs"). "mind" is "cunning" (thinks and plans), "beast" (instinct only) or "mindless" (no mind of its own: shambling undead, golems, swarms). Empty when no enemies are involved.
 - "adapt" is a list of {"foe":"Dutch","skill":"Parkour","counter":"Rooftop sharpshooters now watch every gap."} for each enemy that develops a counter to one of the player's skills. Always include one for every ADAPTATION DUE.
 - "skill" in check is the exact ARSENAL skill name that applied, or null. "skills_learned" is a list of {"name":"Shadow Step","desc":"One sentence on what it lets them do.","stat":"DEX","type":"active","from":[]}, usually empty; "type" is "active" for a skill they use, or "passive" for an always-on trait; for a fusion, "from" lists the exact names of the skills it merges.
 - "skill_desc" maps exact skill or passive trait names to a one-sentence description. Fill it only when DESCRIBE SKILLS asks; otherwise leave it {}.
+- "gear" in check is the exact GEAR name that helped, or null. "gear_add" is a list of {"name":"Rusty crowbar","desc":"One sentence on what it is.","slot":"weapon","level":${Math.max(1,S.level-1)}} where "slot" is weapon, armor, tool or trinket. "gear_used" lists exact GEAR names used this turn. "gear_perks" is only for a GEAR MILESTONE: a list of {"gear":"exact name","perk":"Short perk name","effect":"One sentence on what it does.","rename":null,"desc":"Its new one-sentence description"}. "gear_desc" maps exact GEAR names to a one-sentence description; fill it only when DESCRIBE GEAR asks.
 - "summary" must capture everything that could matter later: who, what, where, and any promise, debt, injury, item, secret or decision.
 - "remember" updates the STORY BIBLE. Include an entry for every person, place, faction, item, secret, promise or plot thread that is new or changed this turn (none if nothing changed). Key = its name; value = everything currently true about it in 1-2 sentences, rewritten in full when it changes (it replaces the old entry). Use null to remove something that no longer matters.`;
 }
 function turnText(action,r1,r2,start,pr){
-  if(start)return `START THE GAME. Write the opening scene: drop ${S.name} into the situation, show the world through their senses, introduce something that demands attention, and end on a choice. ${DIFF[S.difficulty].open} Set check to null and xp to 0. Give 1-4 fitting starting items in items_add, starting gold if money fits this world (else 0), and the location. Fill "remember" with the key people, places and threads you introduce.${descLine()}\n\nCURRENT SHEET: ${sheetLine()}`;
+  if(start)return `START THE GAME. Write the opening scene: drop ${S.name} into the situation, show the world through their senses, introduce something that demands attention, and end on a choice. ${DIFF[S.difficulty].open} Set check to null and xp to 0. ${S.gear.length?'The player already chose their GEAR; add at most one more piece in "gear_add" only if something essential is missing':`Give 1-3 pieces of equipment they would really carry (weapons, armor, tools, keepsakes) in "gear_add" at level ${S.level}`}, 1-3 supplies or other items in items_add, starting gold if money fits this world (else 0), and the location. Fill "remember" with the key people, places and threads you introduce.${descLine()}${gearDescLine()}${gearMilestoneLine()}\n\nCURRENT SHEET: ${sheetLine()}`;
   const ch=!pr?'':pr.escalate
     ?`\nESCALATE (${pr.sev}): the player is already in trouble. After resolving their action, make the situation worse in a new way: ${pr.desc}.`
     :`\nCHALLENGE DUE (${pr.sev}): after resolving the player's action, a new challenge hits: ${pr.desc}. Fit it to this world and the story so far, and bring back an earlier enemy or unfinished thread if one fits.${pr.sev==='deadly'?' It must seriously threaten the character\'s life or something they care about.':''}${pr.foe&&findFoe(pr.foe)&&findFoe(pr.foe).status!=='dead'?` Bring back ${pr.foe}: they are stronger now and come prepared for the player's favorite tricks.`:''}`;
@@ -1065,7 +1171,7 @@ function turnText(action,r1,r2,start,pr){
   const pm=pd?`\nPASSIVE MILESTONE: the player has endured ${pd.tag} ${pd.n} times${pd.acts.length?` (for example: "${pd.acts.join('"; "')}")`:''}. Their body or mind adapts: award ONE passive trait in skills_learned with "type":"passive" that protects them against ${pd.tag} or turns it to their advantage. Name it in this world's style and show the change in the narration.`:'';
   const ms=ooc||cd||pd?null:skillMilestone();
   const sm=ms?`\nSKILL MILESTONE: the player keeps relying on ${SNAME[ms.stat]} (${ms.n} checks since their last new skill), for example: "${ms.acts.join('"; "')}". If they have shown a consistent way of doing things, award ONE new skill in skills_learned that captures it. Do not duplicate a skill they already have.`:'';
-  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.${ch}${at}${cm}${pm}${sm}${ooc?'':descLine()}`;
+  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.${ch}${at}${cm}${pm}${sm}${ooc?'':descLine()+gearMilestoneLine()+gearDescLine()}`;
 }
 
 /* ---------- offline Game Master ---------- */
@@ -1116,18 +1222,20 @@ function offlineGM(action,r1,r2,start,pr){
     const lo=action.toLowerCase();
     const men=S.skills.filter(k=>k.name.toLowerCase().split(/\W+/).some(w=>w.length>3&&lo.includes(w))).slice(0,4);
     if(!stat&&men.length)stat=men[0].stat||'DEX';
+    const gm=S.gear.filter(g=>g.name.toLowerCase().split(/\W+/).some(w=>w.length>3&&lo.includes(w))).slice(0,3),gp=gm.find(g=>g.equipped)||gm[0];
+    if(!stat&&gp)stat={weapon:'STR',armor:'CON',tool:'DEX',trinket:'WIS'}[gp.slot];
     if(!stat){
       narr=`${cap(a)}. ${pick(CALM)} ${pick(WORLD)}`;
       st.summary=`${cap(a)}.`;
     }else{
       const sk=men.find(k=>k.from&&k.from.every(p=>men.some(m=>m.name===p)))||men[0];
-      st.skills_used=men.map(k=>k.name);
+      st.skills_used=men.map(k=>k.name);st.gear_used=gm.map(g=>g.name);
       const dc=clamp({easy:9,medium:13,hard:16}[S.difficulty]+rnd(-2,2),2,30);
       const mode=sk?'advantage':'normal';
       const die=sk?Math.max(r1,r2):r1;
-      const total=die+mod(S.stats[stat])+(sk?skBonus(sk):0);
+      const total=die+mod(S.stats[stat])+(sk?skBonus(sk):0)+(gp?gearBonus(gp):0);
       const ok=die===20||(die!==1&&total>=dc);
-      st.check={stat,dc,mode,skill:sk?sk.name:null,why:''};
+      st.check={stat,dc,mode,skill:sk?sk.name:null,gear:gp?gp.name:null,why:''};
       if(ok){
         narr=`${cap(a)}. ${die===20?'It could not have gone better. ':''}${pick(SUCC[stat])} ${pick(WORLD)}`;
         st.xp=rnd(10,25)+(die===20?15:0);
@@ -1169,6 +1277,11 @@ function offlineGM(action,r1,r2,start,pr){
       const o=OFFPASSIVE[pd.tag]||[`Hardened to ${cap(pd.tag)}`,`You have grown used to ${pd.tag}; it barely slows you down now.`,'CON'];
       if(!exactSkill(o[0])){st.skills_learned=[{name:o[0],desc:o[1],stat:o[2],type:'passive',endured:pd.tag}];narr+=` Your body adapts to all this ${pd.tag}: you gain the passive trait ${o[0]}.`}
     }
+    if(!/^\(ooc\)/i.test(action))for(const g of gearDue()){
+      const pool=OFFPERK[g.slot]||OFFPERK.tool,ps=[];
+      for(let k=0;k<perksOwed(g);k++){const p=pool.find(x=>!g.perks.some(y=>y.name===x[0])&&!ps.some(y=>y.perk===x[0]));if(p)ps.push({gear:g.name,perk:p[0],effect:p[1]})}
+      if(ps.length){(st.gear_perks=st.gear_perks||[]).push(...ps);const n=ps.map(p=>p.perk);narr+=` Your ${g.name} has grown with you: it gains ${n.length>1?n.slice(0,-1).join(', ')+' and '+n.at(-1):n[0]}.`}
+    }
   }
   return narr+'\n'+MARK+'\n'+JSON.stringify(st);
 }
@@ -1182,12 +1295,12 @@ function setParas(el,text){el.replaceChildren(...clean(text).split(/\n+/).map(s=
 function rollChip(r){
   const res=r.crit==='hit'?'Critical success!':r.crit==='miss'?'Critical fail':r.ok?'Success':'Fail';
   const adv=r.other!=null?` (${r.mode==='advantage'?'advantage':'disadvantage'}, other die ${r.other})`:'';
-  return `<div class="roll ${r.ok?'ok':'bad'}"><span class="rd">${esc(r.die)}</span><span><b>${esc(SNAME[r.stat])}</b>${r.why?' · '+esc(r.why):''}</span><span class="math">d20 ${esc(r.die)}${esc(adv)} ${esc(sg(r.m))}${r.pb?` +${esc(r.pb)} ${esc(r.sk&&r.sk!=='prof'?r.sk:'prof')}`:''} = ${esc(r.total)} vs DC ${esc(r.dc)}</span><span class="res">${res}</span></div>`;
+  return `<div class="roll ${r.ok?'ok':'bad'}"><span class="rd">${esc(r.die)}</span><span><b>${esc(SNAME[r.stat])}</b>${r.why?' · '+esc(r.why):''}</span><span class="math">d20 ${esc(r.die)}${esc(adv)} ${esc(sg(r.m))}${r.pb?` +${esc(r.pb)} ${esc(r.sk&&r.sk!=='prof'?r.sk:'prof')}`:''}${r.gb?` +${esc(r.gb)} ${esc(r.gr)}`:''} = ${esc(r.total)} vs DC ${esc(r.dc)}</span><span class="res">${res}</span></div>`;
 }
 function entryEl(e){
   const el=document.createElement('div');el.className='e '+e.t;
   if(e.t==='you'){const p=document.createElement('p');p.textContent=e.text;el.append(p)}
-  else if(e.t==='sys'||e.t==='skill'||e.t==='foe'){el.className='e sys'+(e.t!=='sys'?' '+e.t:'');el.textContent=e.text}
+  else if(e.t==='sys'||e.t==='skill'||e.t==='foe'||e.t==='gear'){el.className='e sys'+(e.t!=='sys'?' '+e.t:'');el.textContent=e.text}
   else{
     if(e.roll)el.insertAdjacentHTML('afterbegin',rollChip(e.roll));
     const body=document.createElement('div');setParas(body,e.text);el.append(body);
@@ -1215,24 +1328,42 @@ function parseReply(raw){
   return {narr:narr.replace(/```[a-z]*\s*$/i,'').trim(),st:st&&typeof st==='object'?st:{}};
 }
 const strList=(a,n=6)=>Array.isArray(a)?a.map(x=>String(x).trim().slice(0,60)).filter(Boolean).slice(0,n):[];
-function applyState(st,r1,r2,entry,action){
-  const c=st.check;
+function applyState(st,r1,r2,entry,action,start){
+  const c=st.check,usedG=new Set(strList(st.gear_used,8).map(findGear).filter(Boolean));gearMsg='';
   if(c&&typeof c==='object'&&STATS.includes(String(c.stat).toUpperCase())&&Number.isFinite(+c.dc)){
     const stat=String(c.stat).toUpperCase(),dc=clamp(Math.round(+c.dc),1,40);
     const mode=['advantage','disadvantage'].includes(c.mode)?c.mode:'normal';
     const die=mode==='advantage'?Math.max(r1,r2):mode==='disadvantage'?Math.min(r1,r2):r1;
     const sk=c.skill?findSkill(c.skill):null;
-    const pb=sk?skBonus(sk):c.prof?prof(S.level):0,m=mod(S.stats[stat]),total=die+m+pb;
+    const gr=c.gear?findGear(c.gear):c.gear===undefined&&usedG.size?[...usedG][0]:null,gb=gr?gearBonus(gr):0;if(gr)usedG.add(gr);
+    const pb=sk?skBonus(sk):c.prof?prof(S.level):0,m=mod(S.stats[stat]),total=die+m+pb+gb;
     const ok=die===20||(die!==1&&total>=dc);
-    entry.roll={stat,dc,mode,die,other:mode==='normal'?null:(die===r1?r2:r1),m,pb,sk:sk?sk.name:pb?'prof':'',total,ok,why:String(c.why||'').slice(0,60),crit:die===20?'hit':die===1?'miss':''};
+    entry.roll={stat,dc,mode,die,other:mode==='normal'?null:(die===r1?r2:r1),m,pb,sk:sk?sk.name:pb?'prof':'',gb,gr:gr?gr.name:'',total,ok,why:String(c.why||'').slice(0,60),crit:die===20?'hit':die===1?'miss':''};
     const sy=S.style[stat]||(S.style[stat]={n:0,acts:[]});sy.n++;
     if(action){sy.acts.push(String(action).slice(0,90));sy.acts=sy.acts.slice(-3)}
     S.lastRoll={n:die,ok,cap:`${SNAME[stat]}: ${total} vs DC ${dc} · ${entry.roll.crit==='hit'?'Critical!':ok?'Success':'Fail'}`};
   }
   addLog(entry);
   const gold=Math.round(+st.gold||0);if(gold)S.gold=Math.max(0,S.gold+gold);
-  for(const it of strList(st.items_remove)){const i=S.items.findIndex(x=>x.toLowerCase()===it.toLowerCase());if(i>=0)S.items.splice(i,1)}
-  for(const it of strList(st.items_add))if(S.items.length<60)S.items.push(it);
+  const lost=[];
+  for(const it of strList(st.items_remove)){
+    const lo=it.toLowerCase(),i=S.items.findIndex(x=>x.toLowerCase()===lo);
+    if(i>=0){S.items.splice(i,1);continue}
+    const gi=S.gear.findIndex(g=>g.name.toLowerCase()===lo||(g.was&&g.was.toLowerCase()===lo));
+    if(gi>=0){const g=S.gear.splice(gi,1)[0];usedG.delete(g);lost.push(g.name)}
+  }
+  for(const it of strList(st.items_add))if(S.items.length<60&&!exactGear(it))S.items.push(it);
+  const got=[];
+  for(const x of (Array.isArray(st.gear_add)?st.gear_add:[]).slice(0,4)){const g=addGear(x,start?'start':'found',start?S.level:Math.max(1,S.level-1));if(g)got.push(g)}
+  if(got.length)addLog({t:'gear',text:`New gear: ${got.map(gearTag).join('; ')}. It levels up with you.`});
+  if(lost.length)addLog({t:'gear',text:`Gear lost: ${lost.join(', ')}.`});
+  for(const g of usedG){g.uses=(g.uses||0)+1;if(action){g.acts.push(String(action).slice(0,90));g.acts=g.acts.slice(-2)}}
+  applyGearPerks(st.gear_perks);
+  if(st.gear_desc&&typeof st.gear_desc==='object'&&!Array.isArray(st.gear_desc))
+    for(const [n,d] of Object.entries(st.gear_desc).slice(0,12)){
+      const g=exactGear(n)||findGear(n),t=String(d||'').trim().slice(0,200);
+      if(g&&t&&!(g.custom&&g.desc))g.desc=t;
+    }
   const usedN=new Set(strList(st.skills_used,10).map(n=>findSkill(n)).filter(Boolean));
   if(entry.roll&&entry.roll.sk&&entry.roll.sk!=='prof'){const k=findSkill(entry.roll.sk);if(k)usedN.add(k)}
   for(const n of strList(st.passives_triggered,6)){const k=findSkill(n);if(k&&k.kind==='passive')usedN.add(k)}
@@ -1248,7 +1379,13 @@ function applyState(st,r1,r2,entry,action){
   trackFoes(st.foes,usedN);applyAdapt(st.adapt);
   if(st.location)S.location=String(st.location).slice(0,60);
   const xp=clamp(Math.round((+st.xp||0)*(DIFF[S.difficulty].xp||1)),0,800);if(xp)gainXP(xp);
-  const dh=Math.round(+st.hp||0);if(dh)S.hp=Math.min(maxHp(),S.hp+dh);
+  let dh=Math.round(+st.hp||0);
+  if(dh<0){
+    const ar=gearEq().filter(g=>g.slot==='armor'),cut=Math.min(armorVal(),Math.floor(-dh/2));
+    if(cut>0){dh+=cut;for(const g of ar)usedG.add(g);addLog({t:'gear',text:`Your ${ar.map(g=>g.name).join(' and ')} absorbed ${cut} damage.`})}
+  }
+  if(dh)S.hp=Math.min(maxHp(),S.hp+dh);
+  gearGrow(xp,usedG);
   if(S.goal&&!S.goalDone){
     S.goalPct=clamp(S.goalPct+clamp(Math.round(+st.goal||0),-30,30),0,100);
     if(st.goal_done===true||S.goalPct>=100){S.goalPct=100;S.goalDone=true;sys(`Goal complete: ${S.goal} The story can keep going as long as you like.`)}
@@ -1322,7 +1459,7 @@ async function takeTurn(action,o={}){
       S.notes=[];
       if(st.challenge===true||pr){S.calm=0;if(pr){S.lastKind=pr.kind;S.forceChallenge=false}}else S.calm=(S.calm||0)+1;
     }
-    const rolled=applyState(st,r1,r2,{t:'gm',text:narr||'…'},start?'':action);
+    const rolled=applyState(st,r1,r2,{t:'gm',text:narr||'…'},start?'':action,start);
     persist();setBusy(false);renderAll(rolled);
   }catch(e){
     ctl=null;temp.remove();setBusy(false);
@@ -1359,7 +1496,7 @@ function renderSheet(){
     return `<div class="sc"><div class="k">${k}</div><b>${v}</b><div class="md">${sg(mod(v))}</div><div class="tr" title="Training progress"><i style="width:${tp}%"></i></div>
       ${plus||minus?`<div class="pm">${minus?`<button type="button" data-act="inc" data-v="${k}" data-d="-1" aria-label="Lower ${SNAME[k]}">−</button>`:''}${plus?`<button type="button" data-act="inc" data-v="${k}" data-d="1" aria-label="Raise ${SNAME[k]}">+</button>`:''}</div>`:''}</div>`;
   }).join('');
-  const tags=(arr,act)=>arr.length?`<div class="list">${arr.map((x,i)=>`<span class="tagx"><span>${esc(x)}</span><button type="button" data-act="${act}" data-v="${i}" aria-label="Remove ${esc(x)}">×</button></span>`).join('')}</div>`:`<p class="empty">None yet.</p>`;
+  const inv=S.items.length?`<div class="list">${S.items.map((x,i)=>`<span class="tagx"><span>${esc(x)}</span><button type="button" class="mk" data-act="mkgear" data-v="${i}" title="Make it gear that levels up with you" aria-label="Make ${esc(x)} gear that levels up with you">⚔</button><button type="button" data-act="rmit" data-v="${i}" aria-label="Remove ${esc(x)}">×</button></span>`).join('')}</div>`:`<p class="empty">None yet.</p>`;
   $('#sheet').innerHTML=`
     <div class="diebox">${dieSVG(lr?lr.n:20,justRolled&&lr?'land':'')}<p class="dcap ${lr?(lr.ok?'ok':'bad'):''}">${lr?esc(lr.cap):'No rolls yet'}</p></div>
     <h2>${esc(S.name)}</h2>
@@ -1382,7 +1519,9 @@ function renderSheet(){
     ${passivesView()}
     <h3>Enemies <small>they level up and adapt</small></h3>
     ${foesView()}
-    <h3>Inventory</h3>${tags(S.items,'rmit')}
+    <h3>Gear <small>levels up with you</small></h3>
+    ${gearView()}
+    <h3>Inventory <small>tap ⚔ to make an item gear</small></h3>${inv}
     <form class="addrow" data-form="it"><input placeholder="Add an item" maxlength="60" aria-label="New item"><button type="submit">Add</button></form>
     <h3>Goal ${S.goal?`<small>${S.goalPct}%</small>`:''}</h3>
     ${S.goal?`<p class="goaltxt">${esc(S.goal)}${S.goalDone?' <b>Complete!</b>':''}</p><div class="trk"><i style="width:${S.goalPct}%"></i></div>`:`<p class="empty">Free roam. No goal set.</p>`}
@@ -1413,6 +1552,37 @@ function foesView(){
     ${editMode?`<button type="button" class="rm" data-act="rmfoe" data-v="${esc(f.name)}">Remove</button>`:''}</div>`};
   return `<div class="foes">${live.map(card).join('')||'<p class="empty">No active enemies right now.</p>'}</div>
     ${gone.length?`<details class="jr"><summary>Gone or no longer enemies (${gone.length})</summary>${gone.map(f=>`<div class="ln"><b>${esc(f.name)}</b> ${FSTAT[f.status]} · was level ${esc(f.level)}</div>`).join('')}</details>`:''}`;
+}
+let gEdit=-1,gDraft=null,gearMsg='';
+function gearView(){
+  const eq=gearEq().length,ar=armorVal(),msg=gearMsg?`<div class="notice">${esc(gearMsg)}</div>`:'';
+  if(!S.gear.length)return `${msg}<p class="empty">No gear yet. Weapons, armor, tools and keepsakes you get go here and level up with you. Tap ⚔ on an inventory item to make it gear.</p>`;
+  return `${msg}<p class="ginfo">${eq} of ${GEAR_EQUIP} equipped${ar?` · armor absorbs up to ${ar} damage a turn`:''}</p><div class="ars">${S.gear.map(gCard).join('')}</div>`;
+}
+function gForm(g,i){
+  const d=gDraft&&gDraft.i===i?gDraft:{n:g.name,d:g.desc,s:g.slot,l:String(g.level)};
+  return `<form class="sk skf" data-gform="${i}" aria-label="Edit ${esc(g.name)}">
+    <label>Name<input name="n" maxlength="60" value="${esc(d.n)}" autocomplete="off"></label>
+    <label>Description<textarea name="d" rows="3" maxlength="200" placeholder="What is it, and what makes it yours? Leave blank and the Game Master will describe it.">${esc(d.d)}</textarea></label>
+    <div class="two"><label>Slot<select name="s">${SLOTS.map(x=>`<option value="${x}"${d.s===x?' selected':''}>${SLOTN[x]}</option>`).join('')}</select></label>
+    <label>Level<select name="l">${Array.from({length:MAXLV},(_,j)=>`<option value="${j+1}"${d.l===String(j+1)?' selected':''}>${j+1} · ${RARITY[clamp(Math.floor((j+1)/5),0,5)]}</option>`).join('')}</select></label></div>
+    ${g.perks.length?`<div class="perkx"><b>Perks</b>${g.perks.map((p,j)=>`<span class="tagx"><span>${esc(p.name)}</span><button type="button" data-act="rmperk" data-v="${i}" data-d="${j}" aria-label="Remove perk ${esc(p.name)}">×</button></span>`).join('')}</div><p class="mute" style="margin:0;font-size:13px">Remove a perk and your gear earns a new one next turn.</p>`:''}
+    <p class="skerr" role="alert"></p>
+    <div class="acts"><button type="submit" class="go">Save</button><button type="button" data-act="cancelg">Cancel</button><button type="button" class="ghost rmk" data-act="rmgear" data-v="${i}">Remove gear</button></div>
+  </form>`;
+}
+function gCard(g,i){
+  if(i===gEdit)return gForm(g,i);
+  const t=gearTier(g),need=gearNeed(g),top=g.level>=MAXLV,held=!top&&g.level>=S.level,pct=top?100:clamp(Math.round(g.xp/need*100),0,100);
+  const prog=top?'Max level':held?(g.xp>=need?`Full: grows when you reach level ${g.level+1}`:`${g.xp}/${need} XP · can't pass your level`):`${g.xp}/${need} XP to level ${g.level+1}`;
+  const pk=perksOwed(g)>0?'new perk coming':g.perks.length>=6?'all perks unlocked':`next perk at level ${nextPerkLv(g)}`;
+  const org=g.origin==='start'?'Starting gear':g.origin==='made'?`Made gear on turn ${esc(g.turn)}`:`Found on turn ${esc(g.turn)}`;
+  return `<div class="gcard r${t}${g.equipped?'':' off'}"><div class="top"><button type="button" class="skn" data-act="usegear" data-v="${i}" title="Use this gear">${esc(g.name)}</button><span class="rar">${RARITY[t]}</span><span class="lv">Lv ${esc(g.level)} · +${gearBonus(g)}</span></div>
+    <div class="fm">${SLOTN[g.slot]} · ${g.equipped?'Equipped':'In your pack'} · ${org}${g.was?` · once called ${esc(g.was)}`:''}</div>
+    ${g.desc?`<p>${esc(g.desc)}</p>`:`<p class="nodesc">No description yet. ${aiOn?'The Game Master will write one next turn, or tap':'Tap'} Edit to write your own.</p>`}
+    ${g.perks.length?`<ul>${g.perks.map(p=>`<li><b>${esc(p.name)}</b>${p.effect?`: ${esc(p.effect)}`:''}</li>`).join('')}</ul>`:''}
+    <div class="trk" title="Progress to next level"><i style="width:${pct}%"></i></div>
+    <div class="meta"><span>${prog} · ${pk}</span><span class="gb"><button type="button" data-act="equip" data-v="${i}" aria-pressed="${!!g.equipped}" aria-label="${g.equipped?'Unequip':'Equip'} ${esc(g.name)}">${g.equipped?'Unequip':'Equip'}</button><button type="button" data-act="edgear" data-v="${i}" aria-label="Edit ${esc(g.name)}">Edit</button></span></div></div>`;
 }
 let skEdit=-1,skDraft=null;
 function skForm(k,i){
@@ -1475,7 +1645,9 @@ function openGame(fresh){
   if(!S.combos||typeof S.combos!=='object'||Array.isArray(S.combos))S.combos={};
   if(!S.endure||typeof S.endure!=='object'||Array.isArray(S.endure))S.endure={};
   for(const k of S.skills)if(k.descRank==null)k.descRank=k.desc?k.rank:0;
-  skEdit=-1;skDraft=null;
+  S.gear=(Array.isArray(S.gear)?S.gear:[]).filter(g=>g&&typeof g.name==='string'&&g.name.trim()).map(g=>Object.assign({desc:'',slot:'',level:1,xp:0,equipped:false,perks:[],origin:'found',turn:0,uses:0,acts:[]},g));
+  for(const g of S.gear){if(!SLOTS.includes(g.slot))g.slot=inferSlot(g.name);g.level=clamp(Math.round(+g.level)||1,1,MAXLV);g.xp=Math.max(0,+g.xp||0);if(!Array.isArray(g.perks))g.perks=[];if(!Array.isArray(g.acts))g.acts=[]}
+  skEdit=-1;skDraft=null;gEdit=-1;gDraft=null;gearMsg='';
   $('#setup').hidden=true;$('#play').hidden=false;
   editMode=false;renderLog();renderAll();persist();
   if(fresh||!S.log.some(e=>e.t==='gm'))takeTurn('',{start:true});
@@ -1483,6 +1655,7 @@ function openGame(fresh){
 }
 function showModal(html){$('#mbox').innerHTML=html;$('#modal').hidden=false;$('#mbox').querySelector('button')?.focus()}
 const closeModal=()=>{$('#modal').hidden=true};
+function compose(t){const sy=$('#say');sy.value=t;$('#play').dataset.tab='story';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='story'));sy.focus();sy.setSelectionRange(sy.value.length,sy.value.length)}
 
 /* ---------- events ---------- */
 $('#act').addEventListener('submit',e=>{
@@ -1512,6 +1685,26 @@ document.addEventListener('submit',e=>{
   if(ch.length)note(`The player edited their skill ${n}: ${ch.join('; ')}. Treat this as true from now on.`);
   skEdit=-1;skDraft=null;persist();renderAll();
 });
+document.addEventListener('input',e=>{
+  const f=e.target.closest&&e.target.closest('[data-gform]');if(!f)return;
+  const el=f.elements;gDraft={i:+f.dataset.gform,n:el.n.value,d:el.d.value,s:el.s.value,l:el.l.value};
+});
+document.addEventListener('submit',e=>{
+  const f=e.target.closest('[data-gform]');if(!f||!S)return;
+  e.preventDefault();
+  const g=S.gear[+f.dataset.gform];if(!g)return;
+  const el=f.elements,err=f.querySelector('.skerr');
+  const n=el.n.value.trim().replace(/\s+/g,' ').slice(0,60),d=el.d.value.trim().replace(/\s+/g,' ').slice(0,200),sl=SLOTS.includes(el.s.value)?el.s.value:g.slot,l=clamp(+el.l.value||g.level,1,MAXLV);
+  if(!n){err.textContent='Give it a name.';el.n.focus();return}
+  if(S.gear.some(x=>x!==g&&x.name.toLowerCase()===n.toLowerCase())){err.textContent=`You already have gear called ${n}.`;el.n.focus();return}
+  const ch=[];
+  if(n!==g.name){ch.push(`renamed it from "${g.name}" to "${n}"`);g.was=g.name;g.name=n}
+  if(d!==g.desc){g.desc=d;g.custom=!!d;if(d)ch.push(`it is now: ${d.replace(/[.!\s]+$/,'')}`)}
+  if(sl!==g.slot){g.slot=sl;ch.push(`it now counts as ${sl==='armor'?'armor':'a '+sl}`)}
+  if(l!==g.level){g.level=l;g.xp=0;ch.push(`it is now level ${l} (${RARITY[gearTier(g)]}, +${gearBonus(g)})`)}
+  if(ch.length)note(`The player edited their gear ${n}: ${ch.join('; ')}. Treat this as true from now on.`);
+  gEdit=-1;gDraft=null;persist();renderAll();
+});
 document.addEventListener('submit',e=>{
   const f=e.target.closest('[data-form]');if(!f||!S)return;
   e.preventDefault();const v=f.querySelector('input').value.trim().slice(0,300);if(!v)return;
@@ -1525,7 +1718,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
   const a=b.dataset.act,v=b.dataset.v,dd=+b.dataset.d||0;
   switch(a){
-    case 'preset':{const p=PRESETS[+v];$('#world').value=p.world;$('#cname').value=p.name;$('#who').value=p.who;$('#abil').value=p.abil;$('#pasv').value=p.pasv||'';$('#goal').value=p.goal;$('#nogoal').checked=false;$('#goal').disabled=false;(p.world?$('#cname'):$('#world')).focus();break}
+    case 'preset':{const p=PRESETS[+v];$('#world').value=p.world;$('#cname').value=p.name;$('#who').value=p.who;$('#abil').value=p.abil;$('#pasv').value=p.pasv||'';$('#sgear').value=p.gear||'';$('#goal').value=p.goal;$('#nogoal').checked=false;$('#goal').disabled=false;(p.world?$('#cname'):$('#world')).focus();break}
     case 'sd':D.stats[v]=clamp(D.stats[v]+dd,1,30);renderSetup();break;
     case 'slv':D.level=clamp(D.level+dd,1,MAXLV);renderSetup();break;
     case 'spre':{
@@ -1571,7 +1764,7 @@ document.addEventListener('click',async e=>{
       break}
     case 'import':{
       try{const g=decode($('#imp').value);if(!g||typeof g.world!=='string'||!g.stats)throw 0;
-        g.id=g.id||'g'+Date.now().toString(36);for(const k of ['log','mem','turns','notes','items','chapters','foes'])if(!Array.isArray(g[k]))g[k]=[];
+        g.id=g.id||'g'+Date.now().toString(36);for(const k of ['log','mem','turns','notes','items','chapters','foes','gear'])if(!Array.isArray(g[k]))g[k]=[];
         g.train=g.train||{};S=g;openGame(false)}
       catch{$('#impmsg').textContent='That code did not work. Copy the whole code, starting with AW1.'}
       break}
@@ -1596,7 +1789,7 @@ document.addEventListener('click',async e=>{
       persist();renderAll();break}
     case 'edit':editMode=!editMode;renderSheet();break;
     case 'maxall':{STATS.forEach(k=>S.stats[k]=30);S.hp=maxHp();sys('Every stat is now 30. You are godlike.');note('The player became godlike: every stat is now 30.');persist();renderAll();break}
-    case 'lvl':S.level=clamp(S.level+dd,1,MAXLV);S.xp=0;S.hp=Math.min(S.hp,maxHp());persist();renderAll();break;
+    case 'lvl':S.level=clamp(S.level+dd,1,MAXLV);S.xp=0;S.hp=Math.min(S.hp,maxHp());gearCatch();persist();renderAll();break;
     case 'heal':S.hp=maxHp();persist();renderAll();break;
     case 'gold':S.gold+=100;persist();renderAll();break;
     case 'edskill':{skEdit=+v;skDraft=null;renderSheet();const f=document.querySelector('[data-skform] input');if(f){f.focus();f.scrollIntoView({block:'nearest'})}break}
@@ -1606,7 +1799,30 @@ document.addEventListener('click',async e=>{
       const k=S.skills[+v];if(!k)break;S.skills.splice(+v,1);skEdit=-1;skDraft=null;
       note(`The player removed the skill ${k.name} from their arsenal; they no longer have it.`);persist();renderAll();break}
     case 'rmfoe':{const i=S.foes.findIndex(f=>f.name===v);if(i>=0){S.foes.splice(i,1);persist();renderAll()}break}
-    case 'useskill':{const k=S.skills[+v];if(!k)break;const sy=$('#say');sy.value=`I use ${k.name} to `;$('#play').dataset.tab='story';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='story'));sy.focus();sy.setSelectionRange(sy.value.length,sy.value.length);break}
+    case 'useskill':{const k=S.skills[+v];if(k)compose(`I use ${k.name} to `);break}
+    case 'usegear':{const g=S.gear[+v];if(g)compose(`I use my ${g.name} to `);break}
+    case 'equip':{
+      const g=S.gear[+v];if(!g)break;
+      if(!g.equipped&&gearEq().length>=GEAR_EQUIP){gearMsg=`You can have ${GEAR_EQUIP} pieces equipped. Unequip one first.`;renderSheet();document.querySelector(`#sheet [data-act=equip][data-v="${+v}"]`)?.focus();break}
+      g.equipped=!g.equipped;gearMsg='';note(`The player ${g.equipped?'equipped':'stowed'} their ${g.name}${g.equipped?'':' in their pack'}.`);persist();renderAll();
+      document.querySelector(`#sheet [data-act=equip][data-v="${+v}"]`)?.focus();break}
+    case 'edgear':{gEdit=+v;gDraft=null;renderSheet();const f=document.querySelector('[data-gform] input');if(f){f.focus();f.scrollIntoView({block:'nearest'})}break}
+    case 'cancelg':gEdit=-1;gDraft=null;renderSheet();break;
+    case 'rmgear':{
+      if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove';break}
+      const g=S.gear[+v];if(!g)break;S.gear.splice(+v,1);gEdit=-1;gDraft=null;
+      note(`The player got rid of their ${g.name}; they no longer have it.`);persist();renderAll();break}
+    case 'rmperk':{
+      const g=S.gear[+v],j=+b.dataset.d;if(!g||!g.perks[j])break;
+      const p=g.perks.splice(j,1)[0];note(`The player's ${g.name} lost its perk ${p.name}.`);persist();renderSheet();
+      document.querySelector('[data-gform] .perkx button, [data-gform] input')?.focus();break}
+    case 'mkgear':{
+      const it=S.items[+v];if(it==null)break;
+      if(!exactGear(it)&&S.gear.length>=GEAR_CAP){gearMsg=`You can carry up to ${GEAR_CAP} pieces of gear.`;renderSheet();break}
+      const g=exactGear(it)?null:addGear({name:it},'made',Math.max(1,S.level-1));
+      if(!g){S.items.splice(+v,1);persist();renderAll();break}
+      gearMsg=`${g.name} is now ${g.slot==='armor'?'armor':'a '+g.slot} at level ${g.level}${g.equipped?', equipped':''}. It levels up with you.`;
+      note(`The player made their ${g.name} part of their gear (${g.slot}, level ${g.level}); it grows with them now.`);persist();renderAll();break}
     case 'rmit':S.items.splice(+v,1);persist();renderAll();break;
     case 'rmmem':{const k=Object.keys(S.codex)[+v];if(k!==undefined){delete S.codex[k];persist();renderSheet()}break}
     case 'diff':if(v!==S.difficulty){S.difficulty=v;S.hp=Math.min(S.hp,maxHp());sys(`Difficulty is now ${DIFF[v].name}.`);note(`The player changed the difficulty to ${DIFF[v].name}.`);persist();renderAll()}break;

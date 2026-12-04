@@ -5,7 +5,7 @@ A text role-playing game where you describe any situation, play as anyone, and a
 ## How to play
 
 1. **The situation:** write any world and what's happening (or pick a starter: dragon kingdom, zombie outbreak, space station, superhero city, pirate seas, wizard school).
-2. **Who you play:** a name, who you are, and your starting skills and powers. They really work in the story. This is the only time you choose skills; after this you earn them (see Arsenal).
+2. **Who you play:** a name, who you are, and your starting skills and powers. They really work in the story. This is the only time you choose skills; after this you earn them (see Arsenal). You can also list **starting gear** (optional), which levels up with you (see Gear).
 3. **Difficulty:**
    - **Easy:** trouble now and then, with breathers in between, never deadly. Low DCs, light damage, extra HP. At 0 HP you get knocked out, never killed.
    - **Medium:** trouble every couple of turns, sometimes deadly. Enemies use tactics, and 1 in 4 rests gets interrupted. XP ×1.25. At 0 HP you roll a death save (10 or higher keeps you alive).
@@ -23,7 +23,7 @@ A text role-playing game where you describe any situation, play as anyone, and a
 ## Rules
 
 - Each turn the game rolls two d20s. The Game Master picks the stat and the DC; you get advantage when your abilities or a clever plan help, and disadvantage when you're hurt or reckless.
-- Total = d20 + stat modifier (+ proficiency bonus when one of your abilities applies). A natural 20 always succeeds and a natural 1 always fails. Every roll is shown with its full math.
+- Total = d20 + stat modifier (+ proficiency bonus when one of your abilities applies) (+ your gear's bonus when a piece of gear helps). A natural 20 always succeeds and a natural 1 always fails. Every roll is shown with its full math.
 - XP levels you up (level × 100 XP per level). Each level gives +2 stat points and a full heal.
 - **Train** a stat between scenes to build progress toward +1. Higher stats take more sessions.
 - **Rest** to recover HP (half on Hard).
@@ -52,6 +52,21 @@ Passive traits are always on, with no action needed. They live in their own **Pa
 - **Edit them like skills:** tap **Edit** to change the name, description, stat or rank, or switch the **Type** between an active skill and a passive trait.
 - Enemies that can learn may develop counters to your passive traits too.
 - Offline, the basic Game Master can grant "Thick Skin" from repeated injuries and "Danger Sense" from repeated ambushes.
+
+## Gear that levels up with you
+
+Equipment lives in the **Gear** section of the character sheet, separate from ordinary inventory items. There are four kinds: **weapons**, **armor**, **tools** and **trinkets** (keepsakes, charms, lucky coins).
+
+- **Getting gear:** list starting gear in setup, one per line, with a colon for a description (`Grandfather's revolver: it has never jammed`). It starts at your level. The Game Master hands out new gear as you find, loot or earn it, a little below your level. Tap **⚔** on any inventory item to turn it into gear (the kind is guessed from its name, and you can change it).
+- **It levels up with you.** Equipped gear earns XP whenever you do. Gear you actually use in the story earns double, plus a little extra even on turns with no XP. Gear can never pass your level. When it's full, it waits and levels up the moment you do, so your favorite sword keeps pace with you.
+- **Rarity and bonus:** Common (levels 1–4, +1), Uncommon (5–9, +2), Rare (10–14, +3), Epic (15–19, +4), Legendary (20–24, +5) and Mythic (25–30, +6).
+  - When gear helps a roll, its bonus is added and shown in the roll's math (`+3 Saltfang`).
+  - Equipped armor absorbs damage automatically, up to its bonus each turn but never more than half the hit.
+  - Higher-level gear is described as stronger in the story.
+- **Perks:** every 5 levels a piece of gear gains a perk shaped by how you've used it (a crowbar you keep prying doors with might gain "Door Breaker"). From Rare upward, the Game Master can also evolve its name ("Dented crowbar" becomes "The Breaker"); the card remembers what it used to be called.
+- **Equip up to 6 pieces.** The rest ride in your pack and only grow when you use them. Tap **Equip** or **Unequip** on a card.
+- **Edit anything:** tap **Edit** to change a piece's name, description, kind or level, remove a perk (it earns a new one next turn), or remove the piece (tap twice). The Game Master is told about every change. Tap a gear name to start typing "I use my [gear] to…".
+- Lost, broken, stolen or sold gear disappears from the list. A description you write yourself is never overwritten.
 
 ## Enemies that level up and adapt
 
@@ -98,4 +113,4 @@ Every adventure saves automatically after each turn, with nothing to copy.
 
 Open the page inside Claude and the AI Game Master runs on your own Claude account (Claude asks once for permission). Choose **Fast**, **Smart** or **Genius** for speed versus story depth.
 
-Opened anywhere else (for example by double-clicking `index.html`), the game falls back to a basic offline Game Master that still rolls dice and tracks stats, but tells a much simpler story. Offline, fused skills get generic names (like "Signature Move"), and skills without a description stay blank until you write one.
+Opened anywhere else (for example by double-clicking `index.html`), the game falls back to a basic offline Game Master that still rolls dice and tracks stats, but tells a much simpler story. Offline, fused skills get generic names (like "Signature Move"), gear perks come from a fixed list for each kind of gear, and skills or gear without a description stay blank until you write one. Gear still levels up, adds its bonus when you name it in your action ("I swing my longsword"), and armor still absorbs damage.
