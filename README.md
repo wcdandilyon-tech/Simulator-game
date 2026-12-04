@@ -42,15 +42,32 @@ Your skills live in the **Arsenal** on the character sheet.
 - **Combos fuse into new skills.** Use two skills together in the same action ("I sneak up and loose an arrow") and the game counts it as a combo. **Combos you're practicing** under the Arsenal shows your progress. After 2 combos on Easy, 3 on Medium or 4 on Hard, the Game Master fuses them into a brand-new skill named for your world (Stealth + Archery might become "Shadow Arrow"). The fusion starts at the lower of its two parents' ranks, and your original skills stay. Fusions can be combined again, so your arsenal keeps branching. A truly remarkable combination can also fuse early.
 - Tap a skill to start typing "I use [skill] to…".
 
+## Passive traits
+
+Passive traits are always on, with no action needed. They live in their own **Passive traits** section under the Arsenal.
+
+- **Start with some** in setup (optional), one per line, with a colon for a description (`Iron gut: poison barely affects me`).
+- **Adapt into new ones by enduring things.** Each turn the Game Master notes what you suffered or were exposed to (poison, cold, fire, fear, falling, hunger, dark magic…). **Adapting to** shows your progress. Endure the same thing 2 times on Easy, 3 on Medium or 4 on Hard, and your body or mind adapts into a passive trait that protects you from it or turns it to your advantage (poison again and again might become "Venom Blood"). Something truly extreme can make you adapt sooner.
+- **They work automatically:** whenever a trait matters, the Game Master adds its bonus to the related check or save and lessens harm of that kind. Traits rank up from Novice to Legendary each time they trigger.
+- **Edit them like skills:** tap **Edit** to change the name, description, stat or rank, or switch the **Type** between an active skill and a passive trait.
+- Enemies that can learn may develop counters to your passive traits too.
+- Offline, the basic Game Master can grant "Thick Skin" from repeated injuries and "Danger Sense" from repeated ambushes.
+
 ## Enemies that level up and adapt
 
 Every enemy the Game Master brings in goes on the **Enemies** list on the character sheet. Each one shows its level, tier, the DC you need to beat it and how hard it hits.
 
 - **Levels follow yours.** New enemies arrive near your level: minions a few levels below you, regulars at your level, elites 2 above and bosses 4 above. Hard adds 2 more and Easy takes 2 off.
 - **Survivors come back stronger.** An enemy that escapes or gets beaten but lives gains levels (+1 on Easy, +2 on Medium, +3 on Hard), and keeps growing the longer it's away. Survive you twice and it becomes your **Nemesis**, with 2 extra levels. Growth is capped at a few levels above you (2 on Easy, 4 on Medium, 6 on Hard, 2 more for a nemesis), so you can always catch up.
-- **They learn your tricks.** Enemies remember which skills you use against them. After enough uses (3 on Easy, 2 on Medium, just 1 on Hard), the enemy develops a counter: razor wire against your parkour, chained gates against your lockpicking. Using a countered skill against that enemy gives you disadvantage unless you find a new way around it. Enemies hold up to 2 counters on Easy, 3 on Medium and 5 on Hard.
+- **What an enemy knows depends on how strong and smart it is.** Each enemy card shows its awareness, which comes from its tier, its level compared to yours, and its nature (a thinking enemy, a beast, or something mindless):
+  - **Unaware of your skills:** minions, mindless things (shambling undead, golems, swarms) and anything far weaker than you. They don't know what you can do, never prepare for it, and can't adapt.
+  - **Learns only by surviving you:** ordinary enemies near your level, beasts, and elites well below you. They can only work out a counter between fights, after they escape or survive.
+  - **Adapts to you mid-fight:** elites at or above your level, and bosses.
+  - **Knows your reputation, adapts fast:** bosses and nemeses at or above your level.
+- **They learn your tricks.** Enemies that can learn remember which skills you use against them. After enough uses (3 on Easy, 2 on Medium, just 1 on Hard; one more for slow learners, one fewer for masterminds) they develop a counter that fits what they could realistically do: razor wire against your parkour, chained gates against your lockpicking. Using a countered skill against that enemy gives you disadvantage unless you find a new way around it. Regular enemies hold 1 counter; elites and bosses hold more (up to 5 for a boss on Hard).
+- **You can outgrow them.** If you get far stronger than an enemy, it stops being aware of you and its old counters are marked **outgrown** and stop working. If it comes back stronger later, they work again.
 - **They come back for you.** When a new challenge is due, there's a chance (25% Easy, 40% Medium, 60% Hard) that it's an enemy who got away, nemeses first.
-- **Your reputation spreads.** Once a skill reaches Expert rank, new elite and boss enemies on Medium and Hard may arrive already prepared for it.
+- **Your reputation spreads, but only to those who matter.** Once a skill reaches Expert rank, masterminds and new bosses (and elites, on Medium and Hard) at or above your level may arrive already prepared for it. Weaker enemies have never heard of you and are caught off guard.
 - **Damage scales.** Enemy hits scale with your level, tier and how far ahead of you the enemy is. A single hit never takes more than 30% (Easy), 45% (Medium) or 60% (Hard) of your max HP, though at low levels the difficulty's normal damage range can still go higher.
 - Enemies who die, or stop being your enemy, move to a collapsed list. **Edit stats freely** shows a Remove button on each enemy.
 
