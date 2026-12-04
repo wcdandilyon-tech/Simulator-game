@@ -89,6 +89,10 @@ label{display:block;font-weight:700;margin:14px 0 6px}
 .saves{display:grid;gap:10px;margin:0 0 18px}
 .save{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .save p{margin:0;font-size:15px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.syncnote{margin:0;font-size:15px;color:var(--mute)}
+.syncnote b{color:var(--vio)}
+.save .else{font-size:13px;font-weight:700;color:var(--vio)}
+#syncPill.warn{background:none;border:1.5px solid var(--bad);color:var(--bad)}
 details{margin-top:14px}
 summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 /* play */
@@ -319,6 +323,7 @@ select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:10
     <span class="logo">Any World</span>
     <div class="who"><b id="pName"></b><span id="pLoc"></span></div>
     <span class="pill" id="gmPill"></span>
+    <span class="pill" id="syncPill" aria-live="polite"></span>
     <nav class="tabs" aria-label="View">
       <button type="button" data-act="tab" data-v="story" aria-pressed="true">Story</button>
       <button type="button" data-act="tab" data-v="sheet" aria-pressed="false">Sheet</button>
@@ -424,14 +429,174 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 const allSaves=()=>store.get('anyworld.saves',{});
 let S=null;
+const trimLog=(g,keep)=>{const cut=Math.max(0,g.log.length-keep);if(cut){g.log=g.log.slice(cut);g.logBase=(g.logBase||0)+cut}};
+function saveLocal(g){
+  const all=allSaves();all[g.id]=g;
+  if(!store.set('anyworld.saves',all)){trimLog(g,200);all[g.id]=g;
+    if(!store.set('anyworld.saves',all)){trimLog(g,60);g.turns=g.turns.slice(-10);all[g.id]=g;store.set('anyworld.saves',all)}}
+}
 function persist(){
   if(!S)return;
-  const all=allSaves();S.saved=Date.now();all[S.id]=S;
-  if(!store.set('anyworld.saves',all)){S.log=S.log.slice(-200);all[S.id]=S;
-    if(!store.set('anyworld.saves',all)){S.log=S.log.slice(-60);S.turns=S.turns.slice(-10);all[S.id]=S;store.set('anyworld.saves',all)}}
+  S.saved=Date.now();saveLocal(S);queueUp(S.id);
 }
 const encode=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return 'AW1.'+btoa(s)};
 const decode=c=>{const s=atob(c.trim().replace(/^AW1\./,'').replace(/\s+/g,''));return JSON.parse(new TextDecoder().decode(Uint8Array.from(s,ch=>ch.charCodeAt(0))))};
+
+/* ---------- cloud saves ----------
+   Each player's adventures live in their own private folder of this artifact's database
+   (data/users/<their id>/), tied to their Claude account, so they follow them to any device.
+   Per adventure: a small summary document for the list, the game state in one or more
+   pieces, and the story log in chunks of 40 entries. Only changed pieces are rewritten. */
+const DEV=(()=>{let d=store.get('anyworld.dev','');if(!d){d='d'+Math.random().toString(36).slice(2,10);store.set('anyworld.dev',d)}return d})();
+const CH=40,ENC=new TextEncoder(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const cloud={db:null,uid:null,on:false,ready:false,slow:false,err:'',metas:{},sync:{},base:{},hold:new Set(),queue:new Set(),timer:0,working:false,tombs:new Set()};
+const okId=id=>typeof id==='string'&&/^[A-Za-z0-9_\-.~:@+]{1,100}$/.test(id)&&id!=='.'&&id!=='..';
+const userCol=()=>cloud.db.collection('data/users/'+cloud.uid);
+const partsCol=gid=>userCol().doc(gid).collection('parts');
+const metaKey=m=>m?`${m.dev}|${m.saved}`:'';
+const bytes=o=>ENC.encode(JSON.stringify(o)).length;
+function splitStr(str){
+  const out=[];let i=0;
+  while(i<str.length){
+    let n=150000,p;
+    for(;;){
+      let e=Math.min(str.length,i+n);
+      if(e<str.length&&/[\ud800-\udbff]/.test(str[e-1]))e--;
+      p=str.slice(i,e);
+      if(n<=2000||bytes({i:0,s:p})<=240000)break;
+      n=Math.floor(n/2);
+    }
+    out.push(p);i+=p.length;
+  }
+  return out.length?out:[''];
+}
+function packSave(g){
+  const {log=[],saved,...core}=g,base=g.logBase||0,groups={};
+  for(let i=0;i<log.length;i++)(groups[Math.floor((base+i)/CH)]||(groups[Math.floor((base+i)/CH)]=[])).push(log[i]);
+  const ch={};
+  for(const k in groups){
+    let body={e:groups[k]};
+    if(bytes(body)>240000)body={e:groups[k].map(x=>x&&typeof x.text==='string'?{...x,text:x.text.slice(0,3000)}:x)};
+    ch[k]=JSON.stringify(body);
+  }
+  const ks=Object.keys(ch).map(Number);
+  return {pieces:splitStr(JSON.stringify(core)),ch,lo:ks.length?Math.min(...ks):0,hi:ks.length?Math.max(...ks):-1};
+}
+const metaOf=(g,pk)=>({v:1,id:g.id,name:String(g.name||'').slice(0,80),level:g.level,difficulty:g.difficulty,mature:!!g.mature,
+  world:String(g.world||'').slice(0,240),saved:g.saved||Date.now(),dev:DEV,c:pk.pieces.length,lo:pk.lo,hi:pk.hi,deleted:false});
+async function uploadSave(g){
+  const gid=g.id;if(!okId(gid))return;
+  const cur=cloud.metas[gid],fresh=!cloud.sync[gid]||!cur||!!cur.deleted||cloud.sync[gid].key!==metaKey(cur);
+  const pk=packSave(g),prev=fresh?{pieces:[],ch:{}}:cloud.sync[gid],col=partsCol(gid);
+  let changed=fresh;
+  for(let i=0;i<pk.pieces.length;i++)if(prev.pieces[i]!==pk.pieces[i]){await col.doc('c'+i).set({i,s:pk.pieces[i]});changed=true}
+  for(const k in pk.ch)if(prev.ch[k]!==pk.ch[k]){await col.doc('l'+k).set(JSON.parse(pk.ch[k]));changed=true}
+  if(!changed)return;
+  const m=metaOf(g,pk);
+  delete cloud.sync[gid];
+  await userCol().doc(gid).set(m);
+  pk.key=metaKey(m);cloud.metas[gid]={...m};cloud.base[gid]=pk.key;cloud.sync[gid]=pk;
+  for(let i=pk.pieces.length;i<prev.pieces.length;i++)await col.doc('c'+i).delete();
+  for(const k in prev.ch)if(!(k in pk.ch))await col.doc('l'+k).delete();
+}
+async function downloadSave(gid){
+  const m=cloud.metas[gid];if(!cloud.on||!m||m.deleted)return null;
+  for(let t=0;t<2;t++){
+    try{
+      const qs=await partsCol(gid).get(),by={};
+      for(const d of qs.docs)by[d.id]=d.data();
+      let str='';for(let i=0;i<m.c;i++){const p=by['c'+i];if(!p||typeof p.s!=='string')throw 0;str+=p.s}
+      const g=JSON.parse(str);if(!g||typeof g.world!=='string'||!g.stats)throw 0;
+      g.log=[];for(let k=m.lo;k<=m.hi;k++){const c=by['l'+k];if(c&&Array.isArray(c.e))g.log.push(...c.e)}
+      g.id=gid;g.saved=m.saved;
+      const pk=packSave(g);pk.key=metaKey(m);cloud.sync[gid]=pk;cloud.base[gid]=pk.key;
+      return g;
+    }catch{await sleep(1500)}
+  }
+  return null;
+}
+async function cloudDelete(gid){
+  cloud.queue.delete(gid);cloud.hold.delete(gid);
+  if(!cloud.on||!okId(gid))return;
+  const m={v:1,id:gid,deleted:true,saved:Date.now(),dev:DEV};cloud.metas[gid]=m;
+  try{
+    await userCol().doc(gid).set(m);
+    const qs=await partsCol(gid).get();for(const d of qs.docs)await partsCol(gid).doc(d.id).delete();
+  }catch{}
+  delete cloud.sync[gid];
+}
+function queueUp(id){
+  if(!cloud.on||!id)return;
+  cloud.queue.add(id);clearTimeout(cloud.timer);cloud.timer=setTimeout(runQueue,1200);setSync();
+}
+async function runQueue(){
+  if(cloud.working)return;cloud.working=true;setSync();
+  try{
+    while(cloud.on&&cloud.queue.size){
+      const id=cloud.queue.values().next().value;cloud.queue.delete(id);
+      if(cloud.hold.has(id))continue;
+      const g=S&&S.id===id?S:allSaves()[id];if(!g)continue;
+      try{await uploadSave(g);if(cloud.err!=='full')cloud.err=''}
+      catch(e){
+        const c=e&&e.code;
+        if(c==='quota_exceeded')cloud.err='full';
+        else if(['revoked','not_granted','capability_disabled','capability_removed','invalid_argument','transform_error'].includes(c)){cloud.on=false;cloud.err='off';renderSaves();break}
+        else{cloud.queue.add(id);cloud.err='retry';clearTimeout(cloud.timer);cloud.timer=setTimeout(runQueue,8000);break}
+      }
+    }
+  }finally{cloud.working=false;setSync()}
+}
+function onMetas(qs){
+  const metas={};
+  for(const d of qs.docs){const m=d.data();if(m&&typeof m.saved==='number'&&okId(d.id))metas[d.id]={...m,id:d.id}}
+  cloud.metas=metas;
+  if(!qs.metadata.fromCache&&!cloud.ready){cloud.ready=true;cloud.slow=false;reconcile()}
+  else{
+    const tombs=Object.values(metas).filter(m=>m.deleted&&!cloud.tombs.has(metaKey(m)));
+    if(tombs.length){
+      const all=allSaves();let ch=false;
+      for(const m of tombs){cloud.tombs.add(metaKey(m));if(all[m.id]&&(all[m.id].saved||0)<=m.saved&&!(S&&S.id===m.id)){delete all[m.id];ch=true}}
+      if(ch)store.set('anyworld.saves',all);
+    }
+  }
+  const m=S&&metas[S.id];
+  if(m&&m.dev!==DEV&&metaKey(m)!==cloud.base[S.id]&&!cloud.hold.has(S.id)){
+    cloud.hold.add(S.id);cloud.queue.delete(S.id);
+    if(m.deleted)showModal(`<h2>Deleted on another device</h2><p>This adventure was deleted on another device. Keep playing to save it again, or go back to the title screen.</p><div class="btns"><button type="button" class="go" data-act="cloudkeep">Keep playing and save it</button><button type="button" data-act="title">Title screen</button></div>`);
+    else showModal(staleHtml());
+  }
+  if(!$('#setup').hidden)renderSaves();
+  setSync();
+}
+const staleHtml=()=>`<h2>Played on another device</h2><p>This adventure moved ahead on another device since you opened it here.</p><div class="btns"><button type="button" class="go" data-act="cloudnewer">Load the newer version</button><button type="button" data-act="cloudkeep">Keep this version</button></div><p class="mute" style="font-size:15px">Keeping this version replaces the progress made on the other device.</p>`;
+function reconcile(){
+  const all=allSaves();let ch=false;
+  for(const m of Object.values(cloud.metas))
+    if(m.deleted&&cloud.tombs.add(metaKey(m))&&all[m.id]&&(all[m.id].saved||0)<=m.saved&&!(S&&S.id===m.id)){delete all[m.id];ch=true}
+  if(ch)store.set('anyworld.saves',all);
+  for(const g of Object.values(all)){const m=cloud.metas[g.id];if(!m||(g.saved||0)>m.saved)queueUp(g.id)}
+  renderSaves();
+}
+async function initCloud(){
+  try{
+    if(!(window.claude&&typeof window.claude.use==='function'))return;
+    const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    const uid=user?await user.id():null;
+    if(!db||!okId(uid))return;
+    cloud.db=db;cloud.uid=uid;cloud.on=true;setSync();renderSaves();
+    setTimeout(()=>{if(cloud.on&&!cloud.ready){cloud.slow=true;renderSaves()}},10000);
+    userCol().onSnapshot(onMetas,()=>{cloud.on=false;cloud.err='off';setSync();renderSaves()});
+  }catch{cloud.on=false}
+}
+function syncText(){
+  if(!cloud.on)return cloud.err==='off'?'Saved on this device only':'Saved on this device';
+  if(S&&cloud.hold.has(S.id))return 'Not syncing: played elsewhere';
+  if(cloud.err==='full')return 'Account storage is full';
+  if(cloud.queue.size||cloud.working)return 'Saving to your account…';
+  if(cloud.err==='retry')return 'Will retry saving';
+  return 'Saved to your account';
+}
+function setSync(){const p=$('#syncPill');if(!p)return;p.textContent=syncText();p.classList.toggle('warn',!!(cloud.err==='full'||(S&&cloud.hold.has(S.id))))}
 
 /* ---------- Claude connection ---------- */
 let sample=null,aiOn=false;
@@ -466,11 +631,24 @@ function renderSetup(){
   $('#smature').innerHTML=[['off',false],['on',true]].map(([k,v])=>`<button type="button" data-act="smature" data-v="${k}" aria-pressed="${D.mature===v}">${RATING[k].name}</button>`).join('');
   $('#matureNote').textContent=RATING[D.mature?'on':'off'].blurb;
 }
+function savesList(){
+  const map={};
+  for(const g of Object.values(allSaves()))if(g&&g.id)map[g.id]={id:g.id,name:g.name,level:g.level,difficulty:g.difficulty,mature:g.mature,world:g.world,saved:g.saved||0};
+  if(cloud.on)for(const m of Object.values(cloud.metas)){
+    if(m.deleted){if(map[m.id]&&map[m.id].saved<=m.saved)delete map[m.id];continue}
+    if(!map[m.id]||m.saved>map[m.id].saved)map[m.id]={...m,elsewhere:m.dev!==DEV};
+  }
+  return Object.values(map).sort((a,b)=>b.saved-a.saved);
+}
 function renderSaves(){
-  const list=Object.values(allSaves()).sort((a,b)=>(b.saved||0)-(a.saved||0));
-  const box=$('#saves');box.hidden=!list.length;
-  box.innerHTML=list.length?`<h2 style="font:700 22px var(--title);margin:0">Continue a game</h2>`+list.map(g=>`<div class="save"><div><b>${esc(g.name)}</b> <span class="mute">· level ${esc(g.level)} · ${esc(DIFF[g.difficulty]?.name||'')}${g.mature?' · Mature':''}</span><p>${esc(g.world)}</p></div>
-    <button type="button" class="go" data-act="cont" data-v="${esc(g.id)}">Continue</button><button type="button" class="del ghost" data-act="del" data-v="${esc(g.id)}">Delete</button></div>`).join(''):'';
+  const list=savesList(),box=$('#saves');
+  const note=cloud.on?(cloud.ready?'<p class="syncnote"><b>Synced with your Claude account.</b> Your adventures are on every device where you open this game.</p>'
+      :cloud.slow?'<p class="syncnote">Can\'t reach your Claude account right now. Showing adventures saved on this device.</p>'
+      :'<p class="syncnote">Checking your Claude account for saved adventures…</p>')
+    :'';
+  box.hidden=!list.length&&!cloud.on;
+  box.innerHTML=(list.length?`<h2 style="font:700 22px var(--title);margin:0">Continue a game</h2>`:'')+note+list.map(g=>`<div class="save"><div><b>${esc(g.name)}</b> <span class="mute">· level ${esc(g.level)} · ${esc(DIFF[g.difficulty]?.name||'')}${g.mature?' · Mature':''}</span>${g.elsewhere?' <span class="else">· last played on another device</span>':''}<p>${esc(g.world)}</p></div>
+    <button type="button" class="go" data-act="cont" data-v="${esc(g.id)}">Continue</button><button type="button" class="del ghost" data-act="del" data-v="${esc(g.id)}">Delete</button></div>`).join('');
 }
 document.addEventListener('change',e=>{
   if(e.target.name==='diff'){D.diff=e.target.value;document.querySelectorAll('.diff').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked))}
@@ -945,7 +1123,7 @@ function entryEl(e){
   }
   return el;
 }
-function addLog(e){S.log.push(e);if(S.log.length>2000)S.log=S.log.slice(-2000);const el=entryEl(e);logEl.append(el);toBottom();return el}
+function addLog(e){S.log.push(e);if(S.log.length>2000)trimLog(S,1900);const el=entryEl(e);logEl.append(el);toBottom();return el}
 function renderLog(){logEl.replaceChildren(...S.log.map(entryEl));toBottom()}
 
 /* ---------- turns ---------- */
@@ -1202,7 +1380,7 @@ function renderCompose(){
 function renderAll(rolled){
   $('#pName').textContent=`${S.name} · level ${S.level}`;
   $('#pLoc').textContent=`${S.location||'Somewhere'} · HP ${S.hp}/${maxHp()} · ${DIFF[S.difficulty].name}${S.mature?' · Mature':''}`;
-  $('#gmPill').textContent=aiOn?'AI Game Master':'Offline Game Master';
+  $('#gmPill').textContent=aiOn?'AI Game Master':'Offline Game Master';setSync();
   justRolled=!!rolled;renderSheet();renderCompose();
 }
 function openGame(fresh){
@@ -1277,9 +1455,32 @@ document.addEventListener('click',async e=>{
       if(v==='off'&&S.mature){S.mature=false;sys('Content rating: Family-friendly.');persist();renderAll()}
       break}
     case 'matureyes':S.mature=true;closeModal();sys('Content rating: Mature 18+.');persist();renderAll();break;
-    case 'cont':{const g=allSaves()[v];if(g){S=g;openGame(false)}break}
+    case 'cont':{
+      if(cloud.on&&okId(v)){
+        b.disabled=true;b.textContent='Checking…';
+        try{const d=await Promise.race([userCol().doc(v).get(),sleep(4000).then(()=>null)]);const mm=d&&d.exists&&d.data();if(mm&&typeof mm.saved==='number')cloud.metas[v]={...mm,id:v}}catch{}
+        b.disabled=false;b.textContent='Continue';
+      }
+      const l=allSaves()[v],m=cloud.on?cloud.metas[v]:null;
+      if(m&&m.deleted&&(!l||(l.saved||0)<=m.saved)){renderSaves();break}
+      if(m&&!m.deleted&&(!l||m.saved>(l.saved||0))){
+        b.disabled=true;b.textContent='Loading…';
+        const g=await downloadSave(v);
+        if(g){saveLocal(g);S=g;openGame(false);break}
+        if(!l){b.disabled=false;b.textContent='Try again';break}
+      }
+      if(l){S=l;if(m&&!m.deleted)cloud.base[v]=metaKey(m);openGame(false)}
+      break}
+    case 'cloudnewer':{
+      if(!S)break;ctl?.abort();const id=S.id;
+      $('#mbox').querySelector('.btns').innerHTML='<p class="mute" style="margin:0">Loading the newer version…</p>';
+      const g=await downloadSave(id);
+      if(g){cloud.hold.delete(id);closeModal();saveLocal(g);S=g;openGame(false)}
+      else $('#mbox').querySelector('.btns').innerHTML='<p class="mute" style="margin:0">Could not load it right now.</p><button type="button" data-act="cloudnewer">Try again</button><button type="button" data-act="closem">Close</button>';
+      break}
+    case 'cloudkeep':if(S){cloud.hold.delete(S.id);cloud.base[S.id]=metaKey(cloud.metas[S.id]);closeModal();persist();setSync()}break;
     case 'del':{
-      if(b.dataset.sure){const all=allSaves();delete all[v];store.set('anyworld.saves',all);renderSaves()}
+      if(b.dataset.sure){const all=allSaves();delete all[v];store.set('anyworld.saves',all);cloudDelete(v);renderSaves()}
       else{b.dataset.sure='1';b.textContent='Delete for good?'}
       break}
     case 'import':{
@@ -1326,16 +1527,20 @@ document.addEventListener('click',async e=>{
     case 'brain':S.brain=v;persist();renderAll();break;
     case 'revive':S.dead=false;S.hp=1;sys('Fate is not finished with you. You open your eyes with 1 HP.');note('The player died but was brought back with 1 HP. Describe how they return.');persist();renderAll();break;
     case 'menu':{
-      showModal(`<h2>Menu</h2><p class="mute">Your game saves automatically in this browser. To keep it anywhere else, copy this save code and load it later from the title screen.</p>
-        <textarea id="code" rows="5" readonly aria-label="Save code">${esc(encode({...S,log:S.log.slice(-300)}))}</textarea>
-        <div class="btns"><button type="button" class="go" data-act="copy">Copy save code</button><button type="button" data-act="title">Title screen</button><button type="button" class="ghost" data-act="closem">Close</button></div><p id="copymsg" class="mute" aria-live="polite"></p>`);
+      const held=cloud.hold.has(S.id);
+      showModal(`<h2>Menu</h2>
+        ${held?staleHtml().replace('<h2>Played on another device</h2>','<h3 style="margin:0">Played on another device</h3>'):`<p class="mute">${cloud.on?`<b>${esc(syncText())}.</b> Your game saves automatically to your Claude account, so you can pick it up on any device where you open this game.`:'Your game saves automatically in this browser. Open this game inside Claude to sync your adventures to your Claude account.'}</p>`}
+        <div class="btns"><button type="button" class="go" data-act="title">Title screen</button><button type="button" class="ghost" data-act="closem">Close</button></div>
+        <details style="margin-top:12px"><summary>Backup save code</summary><p class="mute" style="font-size:15px">Only needed to move a game somewhere that can't reach your Claude account.</p>
+        <textarea id="code" rows="4" readonly aria-label="Save code">${esc(encode({...S,log:S.log.slice(-300),logBase:(S.logBase||0)+Math.max(0,S.log.length-300)}))}</textarea>
+        <div class="btns"><button type="button" data-act="copy">Copy save code</button></div><p id="copymsg" class="mute" aria-live="polite"></p></details>`);
       break}
     case 'copy':{const t=$('#code');try{await navigator.clipboard.writeText(t.value);$('#copymsg').textContent='Copied.'}catch{t.focus();t.select();$('#copymsg').textContent='Selected. Press Ctrl+C (or Cmd+C) to copy.'}break}
     case 'closem':closeModal();break;
     case 'title':ctl?.abort();persist();closeModal();S=null;$('#play').hidden=true;$('#setup').hidden=false;renderSaves();window.scrollTo(0,0);break;
   }
 });
-renderSetup();renderSaves();
+renderSetup();renderSaves();initCloud();
 }
 </script>
 </body>

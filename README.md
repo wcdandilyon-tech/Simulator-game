@@ -68,7 +68,14 @@ Open **Journal** on the character sheet to see what the GM remembers. Tap × to 
 
 ## Saving
 
-Games save automatically in your browser. **Menu → Copy save code** gives you a code you can paste into "Load a save code" on any device.
+Every adventure saves automatically after each turn, with nothing to copy.
+
+- **Synced to your Claude account.** When you open the game inside Claude, your adventures are stored in your own private space in the game's database, tied to your Claude account. Open the game on your phone, laptop or any other device where you're signed in, and **Continue a game** lists every adventure with its latest progress. Adventures you already had in a browser upload automatically the first time you open the game there.
+- **Private.** Only you can see your adventures, even if you share the game with other people; each player gets their own.
+- **Always the newest version.** Continue checks your account first and loads the newest version, wherever you last played. If the adventure moves ahead on another device while you have it open, the game asks whether to load the newer version or keep yours (keeping yours replaces the other device's progress). Deleting an adventure deletes it everywhere.
+- **Status:** the header shows "Saved to your account" or "Saving to your account…" (on phones, open **Menu**).
+- **Also on this device.** Each adventure is also kept in the browser, so it keeps saving if your connection drops and syncs when it's back.
+- **Backup save code:** **Menu → Backup save code** still gives a code you can paste into "Load a save code", for places that can't reach your Claude account (for example the game opened as a plain file, which saves in that browser only).
 
 ## The Game Master
 
