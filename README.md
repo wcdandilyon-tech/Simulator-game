@@ -34,9 +34,12 @@ A text role-playing game where you describe any situation, play as anyone, and a
 
 Your skills live in the **Arsenal** on the character sheet.
 
-- **Starting skills** come from setup. Starting at a higher level gives them a higher rank (rank 4 at level 20).
+- **Starting skills** come from setup, one per line. Add a colon to describe one (`Flight: I can fly as fast as a jet`); any skill without a description gets one written by the Game Master. Starting at a higher level gives them a higher rank (rank 4 at level 20).
+- **Descriptions:** every skill shows what it does. When a skill ranks up, the Game Master rewrites its description to match its new power, unless you wrote that description yourself.
+- **Edit any skill:** tap **Edit** on a skill to change its name, description, main stat or rank, or to remove it (tap Remove twice). The Game Master is told about the change and treats it as true from then on. Renaming a skill keeps its history, including enemy counters, combos and fusions.
 - **Ranks:** Novice, Adept, Expert, Master, Legendary. Each rank adds +1 on top of your proficiency bonus whenever the skill applies to a roll. Skills rank up with use: each rank needs more uses than the last (2× rank on Easy, 3× on Medium, 4× on Hard).
 - **New skills come from what you do.** Keep sneaking and you might learn "Shadow Step"; keep talking enemies down and you might learn "Peacemaker's Voice". The Game Master names them to fit your world. The game tracks your play style, and when you keep relying on the same kind of action it nudges the Game Master to reward it. Skills are earned, never granted on request, and there's no way to add one by hand during play.
+- **Combos fuse into new skills.** Use two skills together in the same action ("I sneak up and loose an arrow") and the game counts it as a combo. **Combos you're practicing** under the Arsenal shows your progress. After 2 combos on Easy, 3 on Medium or 4 on Hard, the Game Master fuses them into a brand-new skill named for your world (Stealth + Archery might become "Shadow Arrow"). The fusion starts at the lower of its two parents' ranks, and your original skills stay. Fusions can be combined again, so your arsenal keeps branching. A truly remarkable combination can also fuse early.
 - Tap a skill to start typing "I use [skill] to…".
 
 ## Enemies that level up and adapt
@@ -71,4 +74,4 @@ Games save automatically in your browser. **Menu → Copy save code** gives you 
 
 Open the page inside Claude and the AI Game Master runs on your own Claude account (Claude asks once for permission). Choose **Fast**, **Smart** or **Genius** for speed versus story depth.
 
-Opened anywhere else (for example by double-clicking `index.html`), the game falls back to a basic offline Game Master that still rolls dice and tracks stats, but tells a much simpler story.
+Opened anywhere else (for example by double-clicking `index.html`), the game falls back to a basic offline Game Master that still rolls dice and tracks stats, but tells a much simpler story. Offline, fused skills get generic names (like "Signature Move"), and skills without a description stay blank until you write one.

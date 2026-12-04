@@ -171,6 +171,20 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .sk .trk{height:5px;margin-top:8px}
 .sk .meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin-top:4px}
 .sk .meta button{min-height:32px;padding:0 10px;font-size:13px}
+.sk p.nodesc{font-style:italic}
+select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink)}
+.skf{display:grid;gap:8px;border-color:var(--vio)}
+.skf label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.skf input,.skf textarea,.skf select{font-weight:400}
+.skf .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.skf .acts{display:flex;flex-wrap:wrap;gap:6px}
+.skf .acts button{min-height:40px;font-size:15px}
+.skf .acts .rmk{margin-left:auto;color:var(--bad)}
+.skerr{margin:0;color:var(--bad);font-size:14px}.skerr:empty{display:none}
+.combos{margin-top:10px;border:1px dashed var(--vio);border-radius:12px;padding:8px 12px}
+.combos b{font-size:14px}
+.cb{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;padding:3px 0}
+.cb .n{color:var(--vio);font-weight:700;white-space:nowrap}
 .e.skill{border:1.5px solid var(--vio);border-style:solid;color:var(--ink);font-weight:500}
 .e.foe{border:1.5px solid var(--die);border-style:solid;color:var(--ink);font-weight:500}
 .foes{display:grid;gap:8px}
@@ -239,8 +253,8 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
         <div><label for="cname">Name</label><input id="cname" maxlength="60" placeholder="Rook"></div>
         <div><label for="who">Who are you?</label><input id="who" maxlength="300" placeholder="Anyone: a dragon, a detective, a 10-year-old wizard, yourself"></div>
       </div>
-      <label for="abil">Starting skills and powers <span class="hint">one per line; they really work. You learn more from what you do in the story.</span></label>
-      <textarea id="abil" rows="3" placeholder="Sword fighting&#10;Invisibility&#10;Talking to machines"></textarea>
+      <label for="abil">Starting skills and powers <span class="hint">one per line; they really work. Add a colon to describe one, or the Game Master will. You learn more from what you do in the story.</span></label>
+      <textarea id="abil" rows="4" placeholder="Sword fighting: trained by the royal guard&#10;Invisibility&#10;Talking to machines: they answer back"></textarea>
     </fieldset>
 
     <fieldset>
@@ -389,12 +403,12 @@ const RATING={
     gm:'MATURE (the player is an adult who opted in). Graphic violence and gore, strong profanity, horror and dark themes such as crime, addiction, cruelty and moral grey areas are allowed when they serve the story; do not soften them. Romance between adult characters is allowed, but keep anything sexual non-explicit and fade to black. Never include sexual content involving anyone under 18, and never depict sexual violence.'}
 };
 const PRESETS=[
-  {n:'Dragon kingdom',world:"The kingdom of Vael is burning. A black dragon named Morthrax has made a lair in the capital's ruined cathedral, the king has fled, and bandit lords are carving up what is left. Refugees crowd the roads, and rumors say the dragon is guarding something it stole.",name:'Aldric',who:'A disgraced knight of the royal guard, stripped of rank for a crime you did not commit',abil:'Swordsmanship\nShield wall\nHorse riding\nReading old runes',goal:'Find out what the dragon is guarding, then slay it, tame it or bargain with it.'},
-  {n:'Zombie outbreak',world:'Day 12 of the outbreak in Port Halden, a rainy coastal city. The infected are fast at night and slow by day. The power grid is failing, gangs hold the bridges, and a radio broadcast says the last evacuation boat leaves the harbor in three days.',name:'Sam Reyes',who:'An off-duty paramedic with a dented bicycle and a stubborn streak',abil:'First aid\nParkour\nLockpicking\nStaying calm under pressure',goal:'Reach the harbor and get on the evacuation boat within three days.'},
-  {n:'Silent space station',world:'Kessler Deep, a mining station orbiting a violet gas giant, stopped transmitting nine days ago. Your salvage ship has just docked. The lights flicker, the air smells of ozone, and someone has scratched words into the airlock door from the inside.',name:'Vex',who:'A salvage pilot who owes money to very dangerous people',abil:'Piloting\nHacking\nZero-g movement\nPlasma cutter',goal:'Find out what happened to the crew, recover something valuable and get out alive.'},
-  {n:'Superhero city',world:"Neon Harbor's heroes vanished in a single night. Now the Syndicate runs the city from a tower of black glass, and tonight they plan to switch off every light in the city for good.",name:'Spark',who:'A sixteen-year-old who woke up this morning able to do impossible things',abil:'Super strength\nFlight\nLightning from my hands',goal:"Stop the Syndicate's blackout before midnight."},
-  {n:'Pirate seas',world:'The Shattered Isles: a thousand islands, three empires and one legendary treasure map torn into seven pieces. You hold one piece, a leaky sloop and a crew of four who are mostly loyal.',name:'Captain Marlow',who:'A newly elected pirate captain with a big mouth and a bigger debt',abil:'Swordplay\nSailing\nSilver tongue\nPistol shooting',goal:'Collect all seven map pieces and find the treasure.'},
-  {n:'Wizard school',world:'Your first week at Gloamhollow Academy of the Arcane. Students are vanishing one by one, the headmistress pretends nothing is wrong, and the restricted wing of the library hums at night.',name:'Wren',who:'A first-year student with a rare and unpredictable kind of magic',abil:'Wild magic\nTalking to animals\nAlchemy',goal:'Uncover who is making students vanish.'},
+  {n:'Dragon kingdom',world:"The kingdom of Vael is burning. A black dragon named Morthrax has made a lair in the capital's ruined cathedral, the king has fled, and bandit lords are carving up what is left. Refugees crowd the roads, and rumors say the dragon is guarding something it stole.",name:'Aldric',who:'A disgraced knight of the royal guard, stripped of rank for a crime you did not commit',abil:'Swordsmanship: years of royal guard drills; a longsword moves like part of your arm\nShield wall: brace behind your shield to stop blows, arrows and charges, and guard the people beside you\nHorse riding: ride hard, fight from the saddle and keep a panicked horse under control\nReading old runes: decipher the ancient runes on ruins, relics and stolen treasures',goal:'Find out what the dragon is guarding, then slay it, tame it or bargain with it.'},
+  {n:'Zombie outbreak',world:'Day 12 of the outbreak in Port Halden, a rainy coastal city. The infected are fast at night and slow by day. The power grid is failing, gangs hold the bridges, and a radio broadcast says the last evacuation boat leaves the harbor in three days.',name:'Sam Reyes',who:'An off-duty paramedic with a dented bicycle and a stubborn streak',abil:'First aid: patch wounds, splint bones and keep people alive with whatever is at hand\nParkour: vault, climb and leap across rooftops, fences and wrecked cars at speed\nLockpicking: open doors, padlocks and cabinets with picks or improvised tools\nStaying calm under pressure: think clearly and act steadily when everything goes wrong',goal:'Reach the harbor and get on the evacuation boat within three days.'},
+  {n:'Silent space station',world:'Kessler Deep, a mining station orbiting a violet gas giant, stopped transmitting nine days ago. Your salvage ship has just docked. The lights flicker, the air smells of ozone, and someone has scratched words into the airlock door from the inside.',name:'Vex',who:'A salvage pilot who owes money to very dangerous people',abil:'Piloting: fly anything from a shuttle to a salvage hauler, even through debris\nHacking: break into station systems, doors, logs and security drones\nZero-g movement: move fast and precisely in zero gravity, pushing off walls to aim and dodge\nPlasma cutter: slice through hull plating, doors and anything that gets too close',goal:'Find out what happened to the crew, recover something valuable and get out alive.'},
+  {n:'Superhero city',world:"Neon Harbor's heroes vanished in a single night. Now the Syndicate runs the city from a tower of black glass, and tonight they plan to switch off every light in the city for good.",name:'Spark',who:'A sixteen-year-old who woke up this morning able to do impossible things',abil:'Super strength: lift cars, punch through walls and hit far harder than any human\nFlight: fly through the city at high speed, carrying yourself and maybe one other person\nLightning from my hands: throw crackling bolts that stun, burn or power machines',goal:"Stop the Syndicate's blackout before midnight."},
+  {n:'Pirate seas',world:'The Shattered Isles: a thousand islands, three empires and one legendary treasure map torn into seven pieces. You hold one piece, a leaky sloop and a crew of four who are mostly loyal.',name:'Captain Marlow',who:'A newly elected pirate captain with a big mouth and a bigger debt',abil:'Swordplay: fight with a cutlass, fast and dirty, on decks, docks and in taverns\nSailing: handle a ship in any weather, read the wind and outrun pursuers\nSilver tongue: talk your way into deals, out of trouble and into people\'s trust\nPistol shooting: hit what you aim at with a flintlock, even from a rolling deck',goal:'Collect all seven map pieces and find the treasure.'},
+  {n:'Wizard school',world:'Your first week at Gloamhollow Academy of the Arcane. Students are vanishing one by one, the headmistress pretends nothing is wrong, and the restricted wing of the library hums at night.',name:'Wren',who:'A first-year student with a rare and unpredictable kind of magic',abil:'Wild magic: cast powerful spells that work, but never quite the way you expect\nTalking to animals: speak with animals and understand what they say back\nAlchemy: brew potions, poisons and strange concoctions from what you can find',goal:'Uncover who is making students vanish.'},
   {n:'Blank page',world:'',name:'',who:'',abil:'',goal:''}
 ];
 
@@ -469,12 +483,12 @@ $('#newgame').addEventListener('submit',e=>{
   const nogoal=$('#nogoal').checked;
   S={v:1,id:'g'+Date.now().toString(36),created:Date.now(),world,
     name:$('#cname').value.trim()||'The Stranger',who:$('#who').value.trim(),
-    skills:[],style:{},foes:[],startSkills:$('#abil').value.split(/\n|,/).map(s=>s.trim()).filter(Boolean).slice(0,20),
+    skills:[],style:{},foes:[],combos:{},startSkills:parseSkills($('#abil').value),
     difficulty:D.diff,mature:D.mature,goal:nogoal?'':$('#goal').value.trim(),brain:D.brain,level:D.level,xp:0,
     stats:{...D.stats},train:{},points:0,gold:0,items:[],location:'',goalPct:0,goalDone:false,dead:false,hp:1,
     log:[],mem:[],codex:{},chapters:[],turns:[],notes:[],turn:0,lastRoll:null};
   S.hp=maxHp();
-  S.skills=S.startSkills.map(n=>mkSkill(n,'start'));delete S.startSkills;
+  S.skills=[];for(const x of S.startSkills)if(!S.skills.some(k=>k.name.toLowerCase()===x.name.toLowerCase()))S.skills.push(mkSkill(x.name,'start',x.desc,'',{custom:!!x.desc}));delete S.startSkills;
   openGame(true);
 });
 
@@ -484,11 +498,21 @@ const note=t=>{if(!S.notes.includes(t))S.notes.push(t);S.notes=S.notes.slice(-6)
 const RANK=['Novice','Adept','Expert','Master','Legendary'];
 const skBonus=k=>prof(S.level)+k.rank-1;
 const skNeed=k=>k.rank*{easy:2,medium:3,hard:4}[S.difficulty];
-function mkSkill(name,origin,desc='',stat=''){
-  const st=String(stat).toUpperCase();
-  return {name:String(name).trim().slice(0,60),desc:String(desc||'').trim().slice(0,160),stat:STATS.includes(st)?st:'',
-    rank:origin==='start'?clamp(1+Math.floor((S.level-1)/5),1,5):1,uses:0,origin,turn:S.turn||0};
+function mkSkill(name,origin,desc='',stat='',extra={}){
+  const st=String(stat||'').toUpperCase(),d=String(desc||'').trim().slice(0,200),rank=origin==='start'?clamp(1+Math.floor((S.level-1)/5),1,5):1;
+  return Object.assign({name:String(name).trim().slice(0,60),desc:d,stat:STATS.includes(st)?st:'',rank,uses:0,origin,turn:S.turn||0,descRank:d?rank:0},extra);
 }
+function parseSkills(txt){
+  const out=[];
+  for(const line of String(txt||'').split('\n')){
+    const l=line.trim();if(!l)continue;
+    const m=l.match(/^(.{1,60}?)\s*(?::|\s[-–—]\s)\s*(.+)$/);
+    if(m)out.push({name:m[1].trim(),desc:cap(m[2].trim())});
+    else for(const p of l.split(','))if(p.trim())out.push({name:p.trim().slice(0,60),desc:''});
+  }
+  return out.filter(x=>x.name).slice(0,20);
+}
+const exactSkill=n=>S.skills.find(k=>k.name.toLowerCase()===String(n||'').trim().toLowerCase())||null;
 function findSkill(name){
   const n=String(name||'').trim().toLowerCase();if(!n)return null;
   return S.skills.find(k=>k.name.toLowerCase()===n)||S.skills.find(k=>{const m=k.name.toLowerCase();return (n.length>3&&m.includes(n))||(m.length>3&&n.includes(m))})||null;
@@ -503,10 +527,17 @@ function useSkill(k){
   }
 }
 function learnSkill(x){
-  const name=String(x&&typeof x==='object'?x.name:x||'').trim().slice(0,60);
-  if(!name||findSkill(name)||S.skills.length>=40)return false;
-  const k=mkSkill(name,'learned',x&&x.desc,x&&x.stat);S.skills.push(k);
-  addLog({t:'skill',text:`New skill learned: ${k.name}${k.desc?'. '+k.desc:''}`});
+  const o=x&&typeof x==='object'?x:{name:x};
+  const name=String(o.name||'').trim().slice(0,60);
+  if(!name||exactSkill(name)||S.skills.length>=40)return false;
+  const par=[...new Set((Array.isArray(o.from)?o.from:[]).slice(0,3).map(n=>findSkill(n)).filter(Boolean))],fus=par.length>=2;
+  const k=mkSkill(name,fus?'fusion':'learned',o.desc,o.stat);
+  if(fus){
+    k.from=par.map(p=>p.name);k.rank=Math.max(1,Math.min(...par.map(p=>p.rank)));if(k.desc)k.descRank=k.rank;
+    for(let i=0;i<par.length;i++)for(let j=i+1;j<par.length;j++){const c=comboRec(par[i],par[j]);c.done=true;c.into=k.name}
+  }
+  S.skills.push(k);
+  addLog({t:'skill',text:fus?`Skills fused: ${k.from.join(' + ')} became ${k.name} (${RANK[k.rank-1]})${k.desc?'. '+k.desc:''}`:`New skill learned: ${k.name}${k.desc?'. '+k.desc:''}`});
   S.lastSkillTurn=S.turn;
   if(k.stat&&S.style[k.stat])S.style[k.stat].n=0;
   else{const top=STATS.filter(s=>S.style[s]).sort((a,b)=>S.style[b].n-S.style[a].n)[0];if(top)S.style[top].n=0}
@@ -598,6 +629,45 @@ function applyAdapt(list){
     addLog({t:'foe',text:`${f.name} adapted to your ${sk}: ${c}`});
   }
 }
+const COMBO_AT={easy:2,medium:3,hard:4};
+const ckey=(a,b)=>[a,b].map(n=>n.toLowerCase()).sort().join('\n');
+function comboRec(a,b){
+  const key=ckey(a.name,b.name);
+  return S.combos[key]||(S.combos[key]={a:a.name,b:b.name,n:0,acts:[]});
+}
+function trackCombos(used,action){
+  const ks=[...used].slice(0,4);if(ks.length<2)return;
+  for(let i=0;i<ks.length;i++)for(let j=i+1;j<ks.length;j++){
+    const a=ks[i],b=ks[j];
+    if((a.from||[]).includes(b.name)||(b.from||[]).includes(a.name))continue;
+    const c=comboRec(a,b);if(c.done)continue;
+    c.n++;if(action){c.acts.push(String(action).slice(0,90));c.acts=c.acts.slice(-2)}
+  }
+}
+function liveCombos(){
+  return Object.values(S.combos||{}).map(c=>({...c,ka:exactSkill(c.a),kb:exactSkill(c.b)})).filter(c=>!c.done&&c.n>0&&c.ka&&c.kb).sort((x,y)=>y.n-x.n);
+}
+function comboDue(){
+  if(S.turn-(S.lastSkillTurn||0)<3||S.skills.length>=40)return null;
+  const c=liveCombos().find(c=>c.n>=COMBO_AT[S.difficulty]);
+  return c?{a:c.ka,b:c.kb,n:c.n,acts:c.acts||[]}:null;
+}
+const descDue=()=>S.skills.filter(k=>!k.desc||(!k.custom&&(k.descRank||0)<k.rank)).slice(0,6);
+function descLine(){
+  const l=descDue();if(!l.length)return '';
+  return `\nDESCRIBE SKILLS: in "skill_desc", write one vivid sentence for each of these ARSENAL skills saying what it lets the character do at its current rank, in this world's style: ${l.map(k=>`${k.name} (${RANK[k.rank-1]}${k.desc?`, just grew stronger; old description: "${k.desc}"`:''})`).join('; ')}.`;
+}
+function renameSkillRefs(old,nu){
+  const lo=old.toLowerCase();
+  for(const f of S.foes){
+    if(f.saw&&f.saw[old]!=null){f.saw[nu]=(f.saw[nu]||0)+f.saw[old];delete f.saw[old]}
+    for(const c of f.counters)if(c.skill.toLowerCase()===lo)c.skill=nu;
+  }
+  for(const k of S.skills)if(k.from)k.from=k.from.map(n=>n.toLowerCase()===lo?nu:n);
+  const nc={};
+  for(const c of Object.values(S.combos||{})){if(c.a.toLowerCase()===lo)c.a=nu;if(c.b.toLowerCase()===lo)c.b=nu;nc[ckey(c.a,c.b)]=c}
+  S.combos=nc;
+}
 function skillMilestone(){
   if(S.turn-(S.lastSkillTurn||0)<4)return null;
   let best=null;
@@ -682,7 +752,7 @@ ${S.world}
 PLAYER CHARACTER: ${S.name}
 Who they are: ${S.who||'(not specified; infer from the situation)'}
 ARSENAL (the character's skills and powers; they really work, and higher rank and stats make them stronger):
-${S.skills.length?S.skills.map(k=>`- ${k.name}: ${RANK[k.rank-1]}, rank ${k.rank} of 5, +${skBonus(k)} to checks it applies to${k.desc?'. '+k.desc:''}`).join('\n'):'(none yet)'}
+${S.skills.length?S.skills.map(k=>`- ${k.name}: ${RANK[k.rank-1]}, rank ${k.rank} of 5, +${skBonus(k)} to checks it applies to${k.stat?`, usually ${SNAME[k.stat]}`:''}${k.from?`, a fusion of ${k.from.join(' + ')}`:''}${k.desc?'. '+k.desc:''}`).join('\n'):'(none yet)'}
 
 DIFFICULTY: ${d.name}. ${d.gm} Check DCs: ${d.dc[0]}-${d.dc[1]}. Damage per enemy hit: ${d.dmg} HP (more from huge threats).
 
@@ -728,30 +798,35 @@ SKILLS GROW FROM WHAT THE PLAYER DOES
 - List every ARSENAL skill the player actively used this turn in "skills_used" (exact names). Skills rank up with use; higher ranks should feel clearly stronger in the story.
 - When the player does something repeatedly, inventively, or pulls off something remarkable through a particular approach, they learn a new skill that captures it, in "skills_learned". Name it in this world's style and base it on what they actually did (constant sneaking might become "Shadow Step"; talking enemies down might become "Peacemaker's Voice"; surviving poison after poison might become "Iron Gut").
 - Skills are earned, never granted on request: announcing "I learn teleportation" teaches nothing. At most one new skill per turn, and only when earned. When one is learned, show the moment it clicks in the narration.
+- When the player combines two or more ARSENAL skills in one action, list every one of them in "skills_used". Combinations they keep practicing fuse into a new skill: when the turn says COMBO MILESTONE, or the player pulls off a truly remarkable combination, add the fusion to "skills_learned" with "from" naming the skills it merges. A fusion is more than the sum of its parts.
+- The player can rewrite any skill's name, description, stat and rank on their sheet. The ARSENAL above is always the current truth: each skill works the way its description says.
 
 FORMAT OF EVERY REPLY
 First the narration: ${S.brain==='fast'?'80-150':'100-200'} words, second person ("you"), present tense, vivid and concrete. Name NPCs and give them motives. No headings, no bullet lists, no markdown, no dice numbers (the game shows the roll). End on a moment where the player must decide what to do.
 NEVER offer, list, suggest or hint at choices or possible actions: no "you could...", no "will you X or Y?", no "options include". NPCs may make requests or demands in character, but never present the player with a menu. The player figures out what to do entirely on their own.
 Then a line containing only ${MARK} and after it one JSON object and nothing else:
-{"check":{"stat":"DEX","dc":13,"mode":"normal","skill":"Parkour","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"skills_used":["Parkour"],"skills_learned":[],"foes":[{"name":"Dutch","tier":"elite","status":"active","level":4,"desc":"Leader of the bridge gang."}],"adapt":[],"location":"Short place name","goal":0,"goal_done":false,"challenge":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
+{"check":{"stat":"DEX","dc":13,"mode":"normal","skill":"Parkour","prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"skills_used":["Parkour"],"skills_learned":[],"skill_desc":{},"foes":[{"name":"Dutch","tier":"elite","status":"active","level":4,"desc":"Leader of the bridge gang."}],"adapt":[],"location":"Short place name","goal":0,"goal_done":false,"challenge":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
 - "check" is null when no roll was needed. "mode" is normal, advantage or disadvantage.
 - "goal" is how many percentage points closer the goal got this turn (0 to 30, negative for a setback); "goal_done" is true only when the goal is truly complete.
 - "foes" lists every enemy involved this turn, using exact names for known ones: tier minion, regular, elite or boss; status "active" (present and hostile), "fled" (escaped), "defeated" (beaten but alive), "dead", or "ally" (no longer an enemy). A nameless group can be one entry ("Bridge gang thugs"). Empty when no enemies are involved.
 - "adapt" is a list of {"foe":"Dutch","skill":"Parkour","counter":"Rooftop sharpshooters now watch every gap."} for each enemy that develops a counter to one of the player's skills. Always include one for every ADAPTATION DUE.
-- "skill" in check is the exact ARSENAL skill name that applied, or null. "skills_learned" is a list of {"name":"Shadow Step","desc":"One sentence on what it lets them do.","stat":"DEX"}, usually empty.
+- "skill" in check is the exact ARSENAL skill name that applied, or null. "skills_learned" is a list of {"name":"Shadow Step","desc":"One sentence on what it lets them do.","stat":"DEX","from":[]}, usually empty; for a fusion, "from" lists the exact names of the skills it merges.
+- "skill_desc" maps exact ARSENAL skill names to a one-sentence description. Fill it only when DESCRIBE SKILLS asks; otherwise leave it {}.
 - "summary" must capture everything that could matter later: who, what, where, and any promise, debt, injury, item, secret or decision.
 - "remember" updates the STORY BIBLE. Include an entry for every person, place, faction, item, secret, promise or plot thread that is new or changed this turn (none if nothing changed). Key = its name; value = everything currently true about it in 1-2 sentences, rewritten in full when it changes (it replaces the old entry). Use null to remove something that no longer matters.`;
 }
 function turnText(action,r1,r2,start,pr){
-  if(start)return `START THE GAME. Write the opening scene: drop ${S.name} into the situation, show the world through their senses, introduce something that demands attention, and end on a choice. ${DIFF[S.difficulty].open} Set check to null and xp to 0. Give 1-4 fitting starting items in items_add, starting gold if money fits this world (else 0), and the location. Fill "remember" with the key people, places and threads you introduce.\n\nCURRENT SHEET: ${sheetLine()}`;
+  if(start)return `START THE GAME. Write the opening scene: drop ${S.name} into the situation, show the world through their senses, introduce something that demands attention, and end on a choice. ${DIFF[S.difficulty].open} Set check to null and xp to 0. Give 1-4 fitting starting items in items_add, starting gold if money fits this world (else 0), and the location. Fill "remember" with the key people, places and threads you introduce.${descLine()}\n\nCURRENT SHEET: ${sheetLine()}`;
   const ch=!pr?'':pr.escalate
     ?`\nESCALATE (${pr.sev}): the player is already in trouble. After resolving their action, make the situation worse in a new way: ${pr.desc}.`
     :`\nCHALLENGE DUE (${pr.sev}): after resolving the player's action, a new challenge hits: ${pr.desc}. Fit it to this world and the story so far, and bring back an earlier enemy or unfinished thread if one fits.${pr.sev==='deadly'?' It must seriously threaten the character\'s life or something they care about.':''}${pr.foe&&findFoe(pr.foe)&&findFoe(pr.foe).status!=='dead'?` Bring back ${pr.foe}: they are stronger now and come prepared for the player's favorite tricks.`:''}`;
   const ad=/^\(ooc\)/i.test(action)?[]:adaptDue();
   const at=ad.length?`\nADAPTATION DUE: ${ad.map(a=>`${a.foe} has now seen the player's ${a.skill} ${a.n} time${a.n>1?'s':''}`).join('; ')}. Give each a specific counter to that skill (a tactic, gear, terrain, allies or magic) that fits the world, record it in "adapt", and if they are present, show it in action now.`:'';
-  const ms=/^\(ooc\)/i.test(action)?null:skillMilestone();
+  const ooc=/^\(ooc\)/i.test(action),cd=ooc?null:comboDue();
+  const cm=cd?`\nCOMBO MILESTONE: the player has combined ${cd.a.name} and ${cd.b.name} ${cd.n} times${cd.acts.length?` (for example: "${cd.acts.join('"; "')}")`:''}. Fuse them now: award ONE new skill in skills_learned that merges both into a single technique stronger than either, with "from":["${cd.a.name}","${cd.b.name}"]. Name it in this world's style and show the moment it clicks.`:'';
+  const ms=ooc||cd?null:skillMilestone();
   const sm=ms?`\nSKILL MILESTONE: the player keeps relying on ${SNAME[ms.stat]} (${ms.n} checks since their last new skill), for example: "${ms.acts.join('"; "')}". If they have shown a consistent way of doing things, award ONE new skill in skills_learned that captures it. Do not duplicate a skill they already have.`:'';
-  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.${ch}${at}${sm}`;
+  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.${ch}${at}${cm}${sm}${ooc?'':descLine()}`;
 }
 
 /* ---------- offline Game Master ---------- */
@@ -798,12 +873,15 @@ function offlineGM(action,r1,r2,start,pr){
   }else{
     const a=you(action);let stat=null,best=1e9;
     for(const k of STATS){const m=action.match(KW[k]);if(m&&m.index<best){best=m.index;stat=k}}
+    const lo=action.toLowerCase();
+    const men=S.skills.filter(k=>k.name.toLowerCase().split(/\W+/).some(w=>w.length>3&&lo.includes(w))).slice(0,4);
+    if(!stat&&men.length)stat=men[0].stat||'DEX';
     if(!stat){
       narr=`${cap(a)}. ${pick(CALM)} ${pick(WORLD)}`;
       st.summary=`${cap(a)}.`;
     }else{
-      const lo=action.toLowerCase();
-      const sk=S.skills.find(k=>k.name.toLowerCase().split(/\W+/).some(w=>w.length>3&&lo.includes(w)));
+      const sk=men.find(k=>k.from&&k.from.every(p=>men.some(m=>m.name===p)))||men[0];
+      st.skills_used=men.map(k=>k.name);
       const dc=clamp({easy:9,medium:13,hard:16}[S.difficulty]+rnd(-2,2),2,30);
       const mode=sk?'advantage':'normal';
       const die=sk?Math.max(r1,r2):r1;
@@ -826,6 +904,12 @@ function offlineGM(action,r1,r2,start,pr){
       if(ms&&ms.stat===stat){
         const g=OFFSKILL[stat].find(x=>!findSkill(x[0]));
         if(g){st.skills_learned=[{name:g[0],desc:g[1],stat}];narr+=` Something clicks after all this practice: you have learned ${g[0]}.`}
+      }
+      const cd=comboDue();
+      if(cd&&men.includes(cd.a)&&men.includes(cd.b)){
+        const fn=['Signature Move','Twin Technique','Perfect Flow','Masterstroke','Second Nature','Combined Art'].find(n=>!exactSkill(n))||`${cd.a.name} + ${cd.b.name}`.slice(0,60);
+        st.skills_learned=[{name:fn,desc:`Your ${cd.a.name} and ${cd.b.name} working as one technique, stronger together than apart.`,stat,from:[cd.a.name,cd.b.name]}];
+        narr+=` Something clicks: your ${cd.a.name} and ${cd.b.name} fuse into a single technique.`;
       }
     }
     if(pr){
@@ -904,7 +988,13 @@ function applyState(st,r1,r2,entry,action){
   if(entry.roll&&entry.roll.sk&&entry.roll.sk!=='prof'){const k=findSkill(entry.roll.sk);if(k)usedN.add(k)}
   for(const k of usedN)useSkill(k);
   const learned=[...(Array.isArray(st.skills_learned)?st.skills_learned:[]),...strList(st.abilities_add,1)];
+  trackCombos(usedN,action);
   for(const x of learned)if(learnSkill(x))break;
+  if(st.skill_desc&&typeof st.skill_desc==='object'&&!Array.isArray(st.skill_desc))
+    for(const [n,d] of Object.entries(st.skill_desc).slice(0,12)){
+      const k=exactSkill(n)||findSkill(n),t=String(d||'').trim().slice(0,200);
+      if(k&&t&&!(k.custom&&k.desc)){k.desc=t;k.descRank=k.rank}
+    }
   trackFoes(st.foes,usedN);applyAdapt(st.adapt);
   if(st.location)S.location=String(st.location).slice(0,60);
   const xp=clamp(Math.round((+st.xp||0)*(DIFF[S.difficulty].xp||1)),0,800);if(xp)gainXP(xp);
@@ -1071,16 +1161,32 @@ function foesView(){
   return `<div class="foes">${live.map(card).join('')||'<p class="empty">No active enemies right now.</p>'}</div>
     ${gone.length?`<details class="jr"><summary>Gone or no longer enemies (${gone.length})</summary>${gone.map(f=>`<div class="ln"><b>${esc(f.name)}</b> ${FSTAT[f.status]} · was level ${esc(f.level)}</div>`).join('')}</details>`:''}`;
 }
+let skEdit=-1,skDraft=null;
+function skForm(k,i){
+  const d=skDraft&&skDraft.i===i?skDraft:{n:k.name,d:k.desc,s:k.stat,r:String(k.rank)};
+  return `<form class="sk skf" data-skform="${i}" aria-label="Edit ${esc(k.name)}">
+    <label>Name<input name="n" maxlength="60" value="${esc(d.n)}" autocomplete="off"></label>
+    <label>Description<textarea name="d" rows="3" maxlength="200" placeholder="What does this skill let you do? Leave blank and the Game Master will describe it.">${esc(d.d)}</textarea></label>
+    <div class="two"><label>Main stat<select name="s"><option value="">Any</option>${STATS.map(x=>`<option value="${x}"${d.s===x?' selected':''}>${SNAME[x]}</option>`).join('')}</select></label>
+    <label>Rank<select name="r">${RANK.map((r,j)=>`<option value="${j+1}"${d.r===String(j+1)?' selected':''}>${r}</option>`).join('')}</select></label></div>
+    <p class="skerr" role="alert"></p>
+    <div class="acts"><button type="submit" class="go">Save</button><button type="button" data-act="cancelsk">Cancel</button><button type="button" class="ghost rmk" data-act="rmskill" data-v="${i}">Remove skill</button></div>
+  </form>`;
+}
 function arsenal(){
   if(!S.skills.length)return '<p class="empty">No skills yet. Keep playing: what you do will teach you new ones.</p>';
+  const need=COMBO_AT[S.difficulty],cl=liveCombos().slice(0,5);
   return `<div class="ars">${S.skills.map((k,i)=>{
+    if(i===skEdit)return skForm(k,i);
     const pct=k.rank>=5?100:Math.round(k.uses/skNeed(k)*100);
+    const org=k.origin==='start'?'Starting skill':k.origin==='fusion'&&k.from?`Fusion of ${esc(k.from.join(' + '))}`:`Learned on turn ${esc(k.turn)}`;
     return `<div class="sk"><div class="top"><button type="button" class="skn" data-act="useskill" data-v="${i}" title="Use this skill">${esc(k.name)}</button>
       <span class="rk">${RANK[k.rank-1]} <span class="pips" aria-label="Rank ${k.rank} of 5">${[1,2,3,4,5].map(r=>`<i class="${r<=k.rank?'on':''}"></i>`).join('')}</span> +${skBonus(k)}</span></div>
-      ${k.desc?`<p>${esc(k.desc)}</p>`:''}
+      ${k.desc?`<p>${esc(k.desc)}</p>`:`<p class="nodesc">No description yet. ${aiOn?'The Game Master will write one next turn, or tap':'Tap'} Edit to write your own.</p>`}
       <div class="trk" title="Progress to next rank"><i style="width:${pct}%"></i></div>
-      <div class="meta"><span>${k.origin==='start'?'Starting skill':`Learned on turn ${esc(k.turn)}`}${k.rank<5?` · ${k.uses}/${skNeed(k)} uses to ${RANK[k.rank]}`:' · Maxed'}</span>${editMode?`<button type="button" data-act="rmskill" data-v="${i}">Remove</button>`:''}</div></div>`;
-  }).join('')}</div>`;
+      <div class="meta"><span>${k.stat?SNAME[k.stat]+' · ':''}${org}${k.rank<5?` · ${k.uses}/${skNeed(k)} uses to ${RANK[k.rank]}`:' · Maxed'}</span><button type="button" data-act="edskill" data-v="${i}" aria-label="Edit ${esc(k.name)}">Edit</button></div></div>`;
+  }).join('')}</div>
+  ${cl.length?`<div class="combos"><b>Combos you're practicing</b>${cl.map(c=>`<div class="cb"><span>${esc(c.a)} + ${esc(c.b)}</span><span class="n">${c.n>=need?'Ready to fuse':`${c.n}/${need} toward a new skill`}</span></div>`).join('')}</div>`:''}`;
 }
 function journal(){
   const ents=Object.entries(S.codex);
@@ -1105,6 +1211,9 @@ function openGame(fresh){
   if(!Array.isArray(S.skills)){S.skills=(Array.isArray(S.abilities)?S.abilities:[]).map(n=>mkSkill(n,'start'));delete S.abilities}
   if(!S.style||typeof S.style!=='object')S.style={};
   if(!Array.isArray(S.foes))S.foes=[];
+  if(!S.combos||typeof S.combos!=='object'||Array.isArray(S.combos))S.combos={};
+  for(const k of S.skills)if(k.descRank==null)k.descRank=k.desc?k.rank:0;
+  skEdit=-1;skDraft=null;
   $('#setup').hidden=true;$('#play').hidden=false;
   editMode=false;renderLog();renderAll();persist();
   if(fresh||!S.log.some(e=>e.t==='gm'))takeTurn('',{start:true});
@@ -1119,6 +1228,26 @@ $('#act').addEventListener('submit',e=>{
   $('#say').value='';takeTurn(t);
 });
 $('#say').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#act').requestSubmit()}});
+document.addEventListener('input',e=>{
+  const f=e.target.closest&&e.target.closest('[data-skform]');if(!f)return;
+  const el=f.elements;skDraft={i:+f.dataset.skform,n:el.n.value,d:el.d.value,s:el.s.value,r:el.r.value};
+});
+document.addEventListener('submit',e=>{
+  const f=e.target.closest('[data-skform]');if(!f||!S)return;
+  e.preventDefault();
+  const k=S.skills[+f.dataset.skform];if(!k)return;
+  const el=f.elements,err=f.querySelector('.skerr');
+  const n=el.n.value.trim().replace(/\s+/g,' ').slice(0,60),d=el.d.value.trim().replace(/\s+/g,' ').slice(0,200),st=STATS.includes(el.s.value)?el.s.value:'',r=clamp(+el.r.value||k.rank,1,5);
+  if(!n){err.textContent='Give the skill a name.';el.n.focus();return}
+  if(S.skills.some(x=>x!==k&&x.name.toLowerCase()===n.toLowerCase())){err.textContent=`You already have a skill called ${n}.`;el.n.focus();return}
+  const ch=[];
+  if(n!==k.name){ch.push(`renamed it from "${k.name}" to "${n}"`);renameSkillRefs(k.name,n);k.name=n}
+  if(d!==k.desc){k.desc=d;k.custom=!!d;k.descRank=d?r:0;if(d)ch.push(`it now works like this: ${d.replace(/[.!\s]+$/,'')}`)}
+  if(st!==k.stat){k.stat=st;if(st)ch.push(`it mainly uses ${SNAME[st]}`)}
+  if(r!==k.rank){k.rank=r;k.uses=0;if(k.custom)k.descRank=r;ch.push(`it is now ${RANK[r-1]} rank`)}
+  if(ch.length)note(`The player edited their skill ${n}: ${ch.join('; ')}. Treat this as true from now on.`);
+  skEdit=-1;skDraft=null;persist();renderAll();
+});
 document.addEventListener('submit',e=>{
   const f=e.target.closest('[data-form]');if(!f||!S)return;
   e.preventDefault();const v=f.querySelector('input').value.trim().slice(0,300);if(!v)return;
@@ -1183,7 +1312,12 @@ document.addEventListener('click',async e=>{
     case 'lvl':S.level=clamp(S.level+dd,1,MAXLV);S.xp=0;S.hp=Math.min(S.hp,maxHp());persist();renderAll();break;
     case 'heal':S.hp=maxHp();persist();renderAll();break;
     case 'gold':S.gold+=100;persist();renderAll();break;
-    case 'rmskill':S.skills.splice(+v,1);persist();renderAll();break;
+    case 'edskill':{skEdit=+v;skDraft=null;renderSheet();const f=document.querySelector('[data-skform] input');if(f){f.focus();f.scrollIntoView({block:'nearest'})}break}
+    case 'cancelsk':skEdit=-1;skDraft=null;renderSheet();break;
+    case 'rmskill':{
+      if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove';break}
+      const k=S.skills[+v];if(!k)break;S.skills.splice(+v,1);skEdit=-1;skDraft=null;
+      note(`The player removed the skill ${k.name} from their arsenal; they no longer have it.`);persist();renderAll();break}
     case 'rmfoe':{const i=S.foes.findIndex(f=>f.name===v);if(i>=0){S.foes.splice(i,1);persist();renderAll()}break}
     case 'useskill':{const k=S.skills[+v];if(!k)break;const sy=$('#say');sy.value=`I use ${k.name} to `;$('#play').dataset.tab='story';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='story'));sy.focus();sy.setSelectionRange(sy.value.length,sy.value.length);break}
     case 'rmit':S.items.splice(+v,1);persist();renderAll();break;
