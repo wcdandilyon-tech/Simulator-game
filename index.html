@@ -207,6 +207,9 @@ select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:10
 .fcard li.out{color:var(--mute);text-decoration:line-through}
 .fcard li.out b::after{content:" (outgrown)";font-weight:400;text-decoration:none}
 .sk.pv{border-left:4px solid var(--vio)}
+.sk ul.ups{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.35}
+.sk ul.ups li::marker{color:var(--vio)}
+.sk .ms{color:var(--gold);font-weight:800}
 .e.gear{border:1.5px solid var(--gold);border-style:solid;color:var(--ink);font-weight:500}
 .ginfo{margin:0 0 8px;font-size:14px;color:var(--mute)}
 .gcard{--rc:var(--mute);border:1px solid var(--line);border-left:4px solid var(--rc);border-radius:12px;padding:8px 12px 10px}
@@ -707,11 +710,17 @@ $('#newgame').addEventListener('submit',e=>{
 const maxHp=()=>{const c=mod(S.stats.CON);return Math.max(1,Math.round((10+c+(S.level-1)*Math.max(1,6+c))*DIFF[S.difficulty].hp))};
 const note=t=>{if(!S.notes.includes(t))S.notes.push(t);S.notes=S.notes.slice(-6)};
 const RANK=['Novice','Adept','Expert','Master','Legendary'];
-const skBonus=k=>prof(S.level)+k.rank-1;
-const skNeed=k=>k.rank*{easy:2,medium:3,hard:4}[S.difficulty];
+const MASTERY_MAX=5,UPS_MAX=4+MASTERY_MAX;
+const skPow=k=>k.rank+(k.rank>=5?k.mastery||0:0);
+const skBonus=k=>prof(S.level)+skPow(k)-1;
+const skNeed=k=>skPow(k)*{easy:2,medium:3,hard:4}[S.difficulty];
+const rankName=k=>RANK[k.rank-1]+(k.rank>=5&&k.mastery?` ★${k.mastery}`:'');
+const powName=p=>p<=5?RANK[p-1]:`Legendary ★${p-5}`;
+const upsOwed=k=>Math.min(UPS_MAX,skPow(k)-1)-(k.ups||[]).length;
+const upLabel=i=>i<4?RANK[i+1]:`Mastery ★${i-3}`;
 function mkSkill(name,origin,desc='',stat='',extra={}){
   const st=String(stat||'').toUpperCase(),d=String(desc||'').trim().slice(0,200),rank=origin==='start'?clamp(1+Math.floor((S.level-1)/5),1,5):1;
-  return Object.assign({name:String(name).trim().slice(0,60),desc:d,stat:STATS.includes(st)?st:'',rank,uses:0,origin,turn:S.turn||0,descRank:d?rank:0},extra);
+  return Object.assign({name:String(name).trim().slice(0,60),desc:d,stat:STATS.includes(st)?st:'',rank,mastery:0,uses:0,ups:[],acts:[],origin,turn:S.turn||0,descRank:d?rank:0},extra);
 }
 function parseSkills(txt){
   const out=[];
@@ -728,14 +737,39 @@ function findSkill(name){
   const n=String(name||'').trim().toLowerCase();if(!n)return null;
   return S.skills.find(k=>k.name.toLowerCase()===n)||S.skills.find(k=>{const m=k.name.toLowerCase();return (n.length>3&&m.includes(n))||(m.length>3&&n.includes(m))})||null;
 }
-function useSkill(k){
-  if(k.rank>=5)return;
+function useSkill(k,action){
+  if(!Array.isArray(k.acts))k.acts=[];
+  if(action){k.acts.push(String(action).slice(0,90));k.acts=k.acts.slice(-3)}
+  if(k.rank>=5&&(k.mastery||0)>=MASTERY_MAX)return;
   k.uses++;
   if(k.uses>=skNeed(k)){
-    k.uses=0;k.rank++;
-    addLog({t:'skill',text:`${k.name} grows to ${RANK[k.rank-1]} (rank ${k.rank} of 5). It now gives +${skBonus(k)} when it applies.`});
-    note(`The player's skill ${k.name} grew to ${RANK[k.rank-1]} and is noticeably stronger now.`);
+    k.uses=0;
+    if(k.rank<5){k.rank++;addLog({t:'skill',text:`${k.name} grows to ${RANK[k.rank-1]} (rank ${k.rank} of 5) and unlocks a new upgrade. It now gives +${skBonus(k)} when it applies.`})}
+    else{k.mastery=(k.mastery||0)+1;addLog({t:'skill',text:`${k.name} reaches Mastery ★${k.mastery}, beyond Legendary, and unlocks a new upgrade. It now gives +${skBonus(k)} when it applies.`})}
+    note(`The player's ${k.kind==='passive'?'passive trait':'skill'} ${k.name} grew to ${rankName(k)} and is noticeably stronger now.`);
   }
+}
+function applyUpgrades(list){
+  if(!Array.isArray(list))return;
+  for(const u of list.slice(0,8)){
+    if(!u||typeof u!=='object')continue;
+    const k=exactSkill(u.skill)||findSkill(u.skill);if(!k||upsOwed(k)<=0)continue;
+    if(!Array.isArray(k.ups))k.ups=[];
+    const name=String(u.name||u.upgrade||'').trim().slice(0,40);
+    if(!name||k.ups.some(x=>x.name.toLowerCase()===name.toLowerCase()))continue;
+    const eff=String(u.effect||'').trim().slice(0,160);
+    k.ups.push({name,effect:eff});
+    addLog({t:'skill',text:`${k.name} upgraded: ${name}${eff?`. ${eff.replace(/[.\s]+$/,'')}`:''}.`});
+  }
+}
+function upDue(){
+  const out=[];let n=0;
+  for(const k of S.skills){if(n>=4)break;const o=Math.min(upsOwed(k),4-n);if(o>0){out.push({k,o});n+=o}}
+  return out;
+}
+function upgradeLine(){
+  const l=upDue();if(!l.length)return '';
+  return `\nSKILL UPGRADE: these have grown through use and unlock new abilities. ${l.map(({k,o})=>`${k.name} (${k.kind==='passive'?'passive trait':'skill'}, now ${rankName(k)}) needs ${o} upgrade${o>1?'s':''}${k.acts&&k.acts.length?`; recently used to: "${k.acts.join('"; "')}"`:''}${k.ups&&k.ups.length?`; it already has ${k.ups.map(x=>x.name).join(', ')}`:''}`).join('. ')}. Add one "skill_upgrades" entry per upgrade: a short name and a one-sentence effect describing a genuinely new thing it can do, or a clear step up in power (more range, targets, speed or duration, a new effect, a new way to use it), shaped by how the player has used it and the world's style. Each upgrade builds on the earlier ones and must feel stronger than them. A passive trait's upgrade is an always-on improvement (stronger resistance, a related protection, or turning the hardship into a benefit). Show it in the narration when it fits.`;
 }
 function learnSkill(x){
   const o=x&&typeof x==='object'?x:{name:x};
@@ -885,10 +919,10 @@ function comboDue(){
   const c=liveCombos().find(c=>c.n>=COMBO_AT[S.difficulty]);
   return c?{a:c.ka,b:c.kb,n:c.n,acts:c.acts||[]}:null;
 }
-const descDue=()=>S.skills.filter(k=>!k.desc||(!k.custom&&(k.descRank||0)<k.rank)).slice(0,6);
+const descDue=()=>S.skills.filter(k=>!k.desc||(!k.custom&&(k.descRank||0)<skPow(k))).slice(0,6);
 function descLine(){
   const l=descDue();if(!l.length)return '';
-  return `\nDESCRIBE SKILLS: in "skill_desc", write one vivid sentence for each of these ARSENAL skills saying what it lets the character do at its current rank, in this world's style: ${l.map(k=>`${k.name} (${RANK[k.rank-1]}${k.desc?`, just grew stronger; old description: "${k.desc}"`:''})`).join('; ')}.`;
+  return `\nDESCRIBE SKILLS: in "skill_desc", write one vivid sentence for each of these ARSENAL skills saying what it lets the character do at its current rank, in this world's style: ${l.map(k=>`${k.name} (${rankName(k)}${k.desc?`, just grew stronger; old description: "${k.desc}"`:''})`).join('; ')}.`;
 }
 function renameSkillRefs(old,nu){
   const lo=old.toLowerCase();
@@ -1064,9 +1098,9 @@ const OFFPERK={weapon:[['Keen Edge','It finds the gaps in any armor.'],['Swift S
   trinket:[['Lucky','Fortune bends your way a little more often.'],['Warding','Curses and ill luck slide off you.'],['Heartening','Holding it steadies your nerve.'],['Whispering','Sometimes it hums a warning.'],['Bonded','It feels like part of you.'],['Fated','It always finds its way back to you.']]};
 
 /* ---------- prompt building ---------- */
-const skLines=l=>l.length?l.map(k=>`- ${k.name}: ${RANK[k.rank-1]}, rank ${k.rank} of 5, +${skBonus(k)} to checks it applies to${k.stat?`, usually ${SNAME[k.stat]}`:''}${k.from?`, a fusion of ${k.from.join(' + ')}`:''}${k.desc?'. '+k.desc:''}`).join('\n'):'(none yet)';
+const skLines=l=>l.length?l.map(k=>`- ${k.name}: ${rankName(k)}, rank ${k.rank} of 5${k.rank>=5?`, mastery ${k.mastery||0} of ${MASTERY_MAX}`:''}, +${skBonus(k)} to checks it applies to${k.stat?`, usually ${SNAME[k.stat]}`:''}${k.from?`, a fusion of ${k.from.join(' + ')}`:''}${k.desc?'. '+k.desc.replace(/[.\s]+$/,''):''}.${k.ups&&k.ups.length?` Upgrades: ${k.ups.map(u=>u.name+(u.effect?` (${u.effect.replace(/[.\s]+$/,'')})`:'')).join('; ')}.`:''}`).join('\n'):'(none yet)';
 function sheetLine(){
-  return `Level ${S.level} (proficiency +${prof(S.level)}) · HP ${S.hp}/${maxHp()} · ${STATS.map(k=>`${k} ${S.stats[k]} (${mod(S.stats[k])>=0?'+':''}${mod(S.stats[k])})`).join(', ')} · Gold ${S.gold} · Items: ${S.items.join(', ')||'none'} · Equipped gear: ${gearEq().map(g=>`${g.name} (lv ${g.level}, +${gearBonus(g)})`).join(', ')||'none'} · Arsenal: ${S.skills.filter(k=>k.kind!=='passive').map(k=>`${k.name} (${RANK[k.rank-1]}, +${skBonus(k)})`).join(', ')||'none'} · Passive traits: ${S.skills.filter(k=>k.kind==='passive').map(k=>`${k.name} (${RANK[k.rank-1]}, +${skBonus(k)})`).join(', ')||'none'} · Location: ${S.location||'unknown'}${S.goal?` · Goal progress ${S.goalPct}%`:''}`;
+  return `Level ${S.level} (proficiency +${prof(S.level)}) · HP ${S.hp}/${maxHp()} · ${STATS.map(k=>`${k} ${S.stats[k]} (${mod(S.stats[k])>=0?'+':''}${mod(S.stats[k])})`).join(', ')} · Gold ${S.gold} · Items: ${S.items.join(', ')||'none'} · Equipped gear: ${gearEq().map(g=>`${g.name} (lv ${g.level}, +${gearBonus(g)})`).join(', ')||'none'} · Arsenal: ${S.skills.filter(k=>k.kind!=='passive').map(k=>`${k.name} (${rankName(k)}, +${skBonus(k)})`).join(', ')||'none'} · Passive traits: ${S.skills.filter(k=>k.kind==='passive').map(k=>`${k.name} (${rankName(k)}, +${skBonus(k)})`).join(', ')||'none'} · Location: ${S.location||'unknown'}${S.goal?` · Goal progress ${S.goalPct}%`:''}`;
 }
 function rulesText(){
   const d=DIFF[S.difficulty];
@@ -1126,7 +1160,8 @@ ${repLine()}KNOWN ENEMIES (${S.foes.length?'most relevant first':'none yet'}):
 ${foesForPrompt()}
 
 SKILLS GROW FROM WHAT THE PLAYER DOES
-- List every ARSENAL skill the player actively used this turn in "skills_used" (exact names). Skills rank up with use; higher ranks should feel clearly stronger in the story.
+- List every ARSENAL skill the player actively used this turn in "skills_used" (exact names). Skills rank up with use (Novice, Adept, Expert, Master, Legendary), then keep growing through ${MASTERY_MAX} Mastery stars beyond Legendary; higher ranks should feel clearly stronger in the story.
+- Every rank-up and Mastery star unlocks an UPGRADE: a new ability of that skill or trait, listed under it. Upgrades really work and add to what the description says, even where they go beyond it: the player can use them whenever the skill applies, and they stack with each other. When the turn says SKILL UPGRADE, award them in "skill_upgrades".
 - When the player does something repeatedly, inventively, or pulls off something remarkable through a particular approach, they learn a new skill that captures it, in "skills_learned". Name it in this world's style and base it on what they actually did (constant sneaking might become "Shadow Step"; talking enemies down might become "Peacemaker's Voice"; surviving poison after poison might become "Iron Gut").
 - Skills are earned, never granted on request: announcing "I learn teleportation" teaches nothing. At most one new skill per turn, and only when earned. When one is learned, show the moment it clicks in the narration.
 - When the player combines two or more ARSENAL skills in one action, list every one of them in "skills_used". Combinations they keep practicing fuse into a new skill: when the turn says COMBO MILESTONE, or the player pulls off a truly remarkable combination, add the fusion to "skills_learned" with "from" naming the skills it merges. A fusion is more than the sum of its parts.
@@ -1146,19 +1181,20 @@ FORMAT OF EVERY REPLY
 First the narration: ${S.brain==='fast'?'80-150':'100-200'} words, second person ("you"), present tense, vivid and concrete. Name NPCs and give them motives. No headings, no bullet lists, no markdown, no dice numbers (the game shows the roll). End on a moment where the player must decide what to do.
 NEVER offer, list, suggest or hint at choices or possible actions: no "you could...", no "will you X or Y?", no "options include". NPCs may make requests or demands in character, but never present the player with a menu. The player figures out what to do entirely on their own.
 Then a line containing only ${MARK} and after it one JSON object and nothing else:
-{"check":{"stat":"DEX","dc":13,"mode":"normal","skill":"Parkour","gear":null,"prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"skills_used":["Parkour"],"skills_learned":[],"skill_desc":{},"passives_triggered":[],"endured":[],"gear_add":[],"gear_used":[],"gear_perks":[],"gear_desc":{},"foes":[{"name":"Dutch","tier":"elite","status":"active","level":4,"mind":"cunning","desc":"Leader of the bridge gang."}],"adapt":[],"location":"Short place name","goal":0,"goal_done":false,"challenge":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
+{"check":{"stat":"DEX","dc":13,"mode":"normal","skill":"Parkour","gear":null,"prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"skills_used":["Parkour"],"skills_learned":[],"skill_desc":{},"skill_upgrades":[],"passives_triggered":[],"endured":[],"gear_add":[],"gear_used":[],"gear_perks":[],"gear_desc":{},"foes":[{"name":"Dutch","tier":"elite","status":"active","level":4,"mind":"cunning","desc":"Leader of the bridge gang."}],"adapt":[],"location":"Short place name","goal":0,"goal_done":false,"challenge":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
 - "check" is null when no roll was needed. "mode" is normal, advantage or disadvantage.
 - "goal" is how many percentage points closer the goal got this turn (0 to 30, negative for a setback); "goal_done" is true only when the goal is truly complete.
 - "foes" lists every enemy involved this turn, using exact names for known ones: tier minion, regular, elite or boss; status "active" (present and hostile), "fled" (escaped), "defeated" (beaten but alive), "dead", or "ally" (no longer an enemy). A nameless group can be one entry ("Bridge gang thugs"). "mind" is "cunning" (thinks and plans), "beast" (instinct only) or "mindless" (no mind of its own: shambling undead, golems, swarms). Empty when no enemies are involved.
 - "adapt" is a list of {"foe":"Dutch","skill":"Parkour","counter":"Rooftop sharpshooters now watch every gap."} for each enemy that develops a counter to one of the player's skills. Always include one for every ADAPTATION DUE.
 - "skill" in check is the exact ARSENAL skill name that applied, or null. "skills_learned" is a list of {"name":"Shadow Step","desc":"One sentence on what it lets them do.","stat":"DEX","type":"active","from":[]}, usually empty; "type" is "active" for a skill they use, or "passive" for an always-on trait; for a fusion, "from" lists the exact names of the skills it merges.
 - "skill_desc" maps exact skill or passive trait names to a one-sentence description. Fill it only when DESCRIBE SKILLS asks; otherwise leave it {}.
+- "skill_upgrades" is only for a SKILL UPGRADE: a list of {"skill":"exact skill or trait name","name":"Short upgrade name","effect":"One sentence on the new ability."}; otherwise leave it [].
 - "gear" in check is the exact GEAR name that helped, or null. "gear_add" is a list of {"name":"Rusty crowbar","desc":"One sentence on what it is.","slot":"weapon","level":${Math.max(1,S.level-1)}} where "slot" is weapon, armor, tool or trinket. "gear_used" lists exact GEAR names used this turn. "gear_perks" is only for a GEAR MILESTONE: a list of {"gear":"exact name","perk":"Short perk name","effect":"One sentence on what it does.","rename":null,"desc":"Its new one-sentence description"}. "gear_desc" maps exact GEAR names to a one-sentence description; fill it only when DESCRIBE GEAR asks.
 - "summary" must capture everything that could matter later: who, what, where, and any promise, debt, injury, item, secret or decision.
 - "remember" updates the STORY BIBLE. Include an entry for every person, place, faction, item, secret, promise or plot thread that is new or changed this turn (none if nothing changed). Key = its name; value = everything currently true about it in 1-2 sentences, rewritten in full when it changes (it replaces the old entry). Use null to remove something that no longer matters.`;
 }
 function turnText(action,r1,r2,start,pr){
-  if(start)return `START THE GAME. Write the opening scene: drop ${S.name} into the situation, show the world through their senses, introduce something that demands attention, and end on a choice. ${DIFF[S.difficulty].open} Set check to null and xp to 0. ${S.gear.length?'The player already chose their GEAR; add at most one more piece in "gear_add" only if something essential is missing':`Give 1-3 pieces of equipment they would really carry (weapons, armor, tools, keepsakes) in "gear_add" at level ${S.level}`}, 1-3 supplies or other items in items_add, starting gold if money fits this world (else 0), and the location. Fill "remember" with the key people, places and threads you introduce.${descLine()}${gearDescLine()}${gearMilestoneLine()}\n\nCURRENT SHEET: ${sheetLine()}`;
+  if(start)return `START THE GAME. Write the opening scene: drop ${S.name} into the situation, show the world through their senses, introduce something that demands attention, and end on a choice. ${DIFF[S.difficulty].open} Set check to null and xp to 0. ${S.gear.length?'The player already chose their GEAR; add at most one more piece in "gear_add" only if something essential is missing':`Give 1-3 pieces of equipment they would really carry (weapons, armor, tools, keepsakes) in "gear_add" at level ${S.level}`}, 1-3 supplies or other items in items_add, starting gold if money fits this world (else 0), and the location. Fill "remember" with the key people, places and threads you introduce.${descLine()}${upgradeLine()}${gearDescLine()}${gearMilestoneLine()}\n\nCURRENT SHEET: ${sheetLine()}`;
   const ch=!pr?'':pr.escalate
     ?`\nESCALATE (${pr.sev}): the player is already in trouble. After resolving their action, make the situation worse in a new way: ${pr.desc}.`
     :`\nCHALLENGE DUE (${pr.sev}): after resolving the player's action, a new challenge hits: ${pr.desc}. Fit it to this world and the story so far, and bring back an earlier enemy or unfinished thread if one fits.${pr.sev==='deadly'?' It must seriously threaten the character\'s life or something they care about.':''}${pr.foe&&findFoe(pr.foe)&&findFoe(pr.foe).status!=='dead'?` Bring back ${pr.foe}: they are stronger now and come prepared for the player's favorite tricks.`:''}`;
@@ -1171,7 +1207,7 @@ function turnText(action,r1,r2,start,pr){
   const pm=pd?`\nPASSIVE MILESTONE: the player has endured ${pd.tag} ${pd.n} times${pd.acts.length?` (for example: "${pd.acts.join('"; "')}")`:''}. Their body or mind adapts: award ONE passive trait in skills_learned with "type":"passive" that protects them against ${pd.tag} or turns it to their advantage. Name it in this world's style and show the change in the narration.`:'';
   const ms=ooc||cd||pd?null:skillMilestone();
   const sm=ms?`\nSKILL MILESTONE: the player keeps relying on ${SNAME[ms.stat]} (${ms.n} checks since their last new skill), for example: "${ms.acts.join('"; "')}". If they have shown a consistent way of doing things, award ONE new skill in skills_learned that captures it. Do not duplicate a skill they already have.`:'';
-  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.${ch}${at}${cm}${pm}${sm}${ooc?'':descLine()+gearMilestoneLine()+gearDescLine()}`;
+  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.${ch}${at}${cm}${pm}${sm}${ooc?'':descLine()+upgradeLine()+gearMilestoneLine()+gearDescLine()}`;
 }
 
 /* ---------- offline Game Master ---------- */
@@ -1199,6 +1235,8 @@ const HURT=['Blood runs hot down your arm','Something cracks, and it is yours','
 const WORLD=['Somewhere close, something shifts in response.','The air feels different now. The story is moving.','You have the uneasy sense of being watched.','A new path opens up ahead of you.','Footsteps echo in the distance, coming closer.','For a moment, everything is quiet.'];
 const you=a=>a.trim().replace(/\bI'm\b/gi,"you're").replace(/^i\s+/i,'you ').replace(/\bI\b/g,'you').replace(/\bmyself\b/gi,'yourself').replace(/\bmy\b/gi,'your').replace(/\bme\b/gi,'you').replace(/\bam\b/gi,'are').replace(/[.!?]+$/,'');
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const OFFUP={active:[['Quick Draw','You can use it a heartbeat faster than before.'],['Precise','It lands exactly where you intend.'],['Wider Reach','It reaches farther and affects more than before.'],['Tireless','It costs you less effort, so you can use it again and again.'],['Overpower','At full strength it breaks through defenses that used to stop it.'],['Flowing Chain','Used well, it flows straight into your next move.'],['Second Nature','It works even when you are hurt, scared or distracted.'],['Unstoppable','Little can interrupt it once you start.'],['Peerless','Few in this world have ever done it this well.']],
+  passive:[['Hardened','It protects you a little more than before.'],['Quick Recovery','You bounce back from it faster.'],['Early Warning','You sense it coming before it hits.'],['Steady','It no longer slows you down at all.'],['Turned Around','What used to hurt you now sharpens you.'],['Shield Others','Those beside you share some of your resistance.'],['Deep Roots','Even the worst of it barely reaches you.'],['Unshaken','It cannot break you anymore.'],['Absolute','It no longer has any hold on you.']]};
 const OFFPASSIVE={injury:['Thick Skin','Blows that would floor others barely slow you down.','CON'],danger:['Danger Sense','You feel trouble coming a heartbeat before it arrives.','WIS']};
 const OFFSKILL={STR:[['Crushing Blow','Your strikes land with brutal force.'],['Unstoppable','Little can hold you back once you commit.']],
   DEX:[['Quick Step','You move faster and quieter than most.'],['Ghost Hands','Your hands are too quick to follow.']],
@@ -1276,6 +1314,11 @@ function offlineGM(action,r1,r2,start,pr){
     if(pd&&(st.endured||[]).includes(pd.tag)&&!(st.skills_learned||[]).length){
       const o=OFFPASSIVE[pd.tag]||[`Hardened to ${cap(pd.tag)}`,`You have grown used to ${pd.tag}; it barely slows you down now.`,'CON'];
       if(!exactSkill(o[0])){st.skills_learned=[{name:o[0],desc:o[1],stat:o[2],type:'passive',endured:pd.tag}];narr+=` Your body adapts to all this ${pd.tag}: you gain the passive trait ${o[0]}.`}
+    }
+    if(!/^\(ooc\)/i.test(action))for(const {k,o} of upDue()){
+      const pool=OFFUP[k.kind==='passive'?'passive':'active'],us=[];
+      for(let j=0;j<o;j++){const u=pool.find(x=>!(k.ups||[]).some(y=>y.name===x[0])&&!us.some(y=>y.name===x[0]));if(u)us.push({skill:k.name,name:u[0],effect:u[1]})}
+      if(us.length){(st.skill_upgrades=st.skill_upgrades||[]).push(...us);const n=us.map(u=>u.name);narr+=` Your ${k.name} has grown: it gains ${n.length>1?n.slice(0,-1).join(', ')+' and '+n.at(-1):n[0]}.`}
     }
     if(!/^\(ooc\)/i.test(action))for(const g of gearDue()){
       const pool=OFFPERK[g.slot]||OFFPERK.tool,ps=[];
@@ -1367,14 +1410,15 @@ function applyState(st,r1,r2,entry,action,start){
   const usedN=new Set(strList(st.skills_used,10).map(n=>findSkill(n)).filter(Boolean));
   if(entry.roll&&entry.roll.sk&&entry.roll.sk!=='prof'){const k=findSkill(entry.roll.sk);if(k)usedN.add(k)}
   for(const n of strList(st.passives_triggered,6)){const k=findSkill(n);if(k&&k.kind==='passive')usedN.add(k)}
-  for(const k of usedN)useSkill(k);
+  for(const k of usedN)useSkill(k,action);
+  applyUpgrades(st.skill_upgrades);
   const learned=[...(Array.isArray(st.skills_learned)?st.skills_learned:[]),...strList(st.abilities_add,1)];
   trackCombos(usedN,action);trackEndure(st.endured,action);
   for(const x of learned)if(learnSkill(x))break;
   if(st.skill_desc&&typeof st.skill_desc==='object'&&!Array.isArray(st.skill_desc))
     for(const [n,d] of Object.entries(st.skill_desc).slice(0,12)){
       const k=exactSkill(n)||findSkill(n),t=String(d||'').trim().slice(0,200);
-      if(k&&t&&!(k.custom&&k.desc)){k.desc=t;k.descRank=k.rank}
+      if(k&&t&&!(k.custom&&k.desc)){k.desc=t;k.descRank=skPow(k)}
     }
   trackFoes(st.foes,usedN);applyAdapt(st.adapt);
   if(st.location)S.location=String(st.location).slice(0,60);
@@ -1586,26 +1630,29 @@ function gCard(g,i){
 }
 let skEdit=-1,skDraft=null;
 function skForm(k,i){
-  const d=skDraft&&skDraft.i===i?skDraft:{n:k.name,d:k.desc,s:k.stat,r:String(k.rank),k:k.kind==='passive'?'passive':'active'};
+  const d=skDraft&&skDraft.i===i?skDraft:{n:k.name,d:k.desc,s:k.stat,r:String(skPow(k)),k:k.kind==='passive'?'passive':'active'};
   return `<form class="sk skf" data-skform="${i}" aria-label="Edit ${esc(k.name)}">
     <label>Name<input name="n" maxlength="60" value="${esc(d.n)}" autocomplete="off"></label>
     <label>Description<textarea name="d" rows="3" maxlength="200" placeholder="What does this skill let you do? Leave blank and the Game Master will describe it.">${esc(d.d)}</textarea></label>
     <label>Type<select name="k"><option value="active"${d.k!=='passive'?' selected':''}>Active skill (you use it)</option><option value="passive"${d.k==='passive'?' selected':''}>Passive trait (always on)</option></select></label>
     <div class="two"><label>Main stat<select name="s"><option value="">Any</option>${STATS.map(x=>`<option value="${x}"${d.s===x?' selected':''}>${SNAME[x]}</option>`).join('')}</select></label>
-    <label>Rank<select name="r">${RANK.map((r,j)=>`<option value="${j+1}"${d.r===String(j+1)?' selected':''}>${r}</option>`).join('')}</select></label></div>
+    <label>Rank<select name="r">${Array.from({length:5+MASTERY_MAX},(_,j)=>`<option value="${j+1}"${d.r===String(j+1)?' selected':''}>${powName(j+1)}</option>`).join('')}</select></label></div>
+    ${k.ups&&k.ups.length?`<div class="perkx"><b>Upgrades</b>${k.ups.map((u,j)=>`<span class="tagx"><span>${esc(u.name)}</span><button type="button" data-act="rmup" data-v="${i}" data-d="${j}" aria-label="Remove upgrade ${esc(u.name)}">×</button></span>`).join('')}</div><p class="mute" style="margin:0;font-size:13px">Remove an upgrade and the ${k.kind==='passive'?'trait':'skill'} earns a new one next turn.</p>`:''}
     <p class="skerr" role="alert"></p>
     <div class="acts"><button type="submit" class="go">Save</button><button type="button" data-act="cancelsk">Cancel</button><button type="button" class="ghost rmk" data-act="rmskill" data-v="${i}">Remove skill</button></div>
   </form>`;
 }
 function skCard(k,i){
   if(i===skEdit)return skForm(k,i);
-  const pv=k.kind==='passive',pct=k.rank>=5?100:Math.round(k.uses/skNeed(k)*100);
+  const pv=k.kind==='passive',top=k.rank>=5&&(k.mastery||0)>=MASTERY_MAX,pct=top?100:clamp(Math.round(k.uses/skNeed(k)*100),0,100);
+  const nxt=k.rank<5?RANK[k.rank]:`Mastery ★${(k.mastery||0)+1}`,ow=upsOwed(k)>0;
   const org=k.origin==='start'?(pv?'Starting trait':'Starting skill'):k.origin==='fusion'&&k.from?`Fusion of ${esc(k.from.join(' + '))}`:`${pv?'Adapted':'Learned'} on turn ${esc(k.turn)}`;
   return `<div class="sk${pv?' pv':''}"><div class="top">${pv?`<b class="pvn">${esc(k.name)}</b>`:`<button type="button" class="skn" data-act="useskill" data-v="${i}" title="Use this skill">${esc(k.name)}</button>`}
-    <span class="rk">${RANK[k.rank-1]} <span class="pips" aria-label="Rank ${k.rank} of 5">${[1,2,3,4,5].map(r=>`<i class="${r<=k.rank?'on':''}"></i>`).join('')}</span> +${skBonus(k)}</span></div>
+    <span class="rk">${RANK[k.rank-1]} <span class="pips" aria-label="Rank ${k.rank} of 5">${[1,2,3,4,5].map(r=>`<i class="${r<=k.rank?'on':''}"></i>`).join('')}</span>${k.rank>=5&&k.mastery?`<span class="ms" aria-label="Mastery ${k.mastery} of ${MASTERY_MAX}">★${k.mastery}</span>`:''} +${skBonus(k)}</span></div>
     ${k.desc?`<p>${esc(k.desc)}</p>`:`<p class="nodesc">No description yet. ${aiOn?'The Game Master will write one next turn, or tap':'Tap'} Edit to write your own.</p>`}
-    <div class="trk" title="Progress to next rank"><i style="width:${pct}%"></i></div>
-    <div class="meta"><span>${k.stat?SNAME[k.stat]+' · ':''}${org}${k.rank<5?` · ${k.uses}/${skNeed(k)} ${pv?'triggers':'uses'} to ${RANK[k.rank]}`:' · Maxed'}</span><button type="button" data-act="edskill" data-v="${i}" aria-label="Edit ${esc(k.name)}">Edit</button></div></div>`;
+    ${k.ups&&k.ups.length?`<ul class="ups">${k.ups.map((u,j)=>`<li><b>${esc(u.name)}</b>${u.effect?`: ${esc(u.effect)}`:''} <span class="mute">(${upLabel(j)})</span></li>`).join('')}</ul>`:''}
+    <div class="trk" title="Progress to the next rank and upgrade"><i style="width:${pct}%"></i></div>
+    <div class="meta"><span>${k.stat?SNAME[k.stat]+' · ':''}${org}${top?' · Fully mastered':` · ${k.uses}/${skNeed(k)} ${pv?'triggers':'uses'} to ${nxt}`}${ow?' · new upgrade coming':''}</span><button type="button" data-act="edskill" data-v="${i}" aria-label="Edit ${esc(k.name)}">Edit</button></div></div>`;
 }
 function passivesView(){
   const need=PASSIVE_AT[S.difficulty],cards=S.skills.map((k,i)=>k.kind==='passive'?skCard(k,i):'').join('');
@@ -1644,7 +1691,7 @@ function openGame(fresh){
   if(!Array.isArray(S.foes))S.foes=[];
   if(!S.combos||typeof S.combos!=='object'||Array.isArray(S.combos))S.combos={};
   if(!S.endure||typeof S.endure!=='object'||Array.isArray(S.endure))S.endure={};
-  for(const k of S.skills)if(k.descRank==null)k.descRank=k.desc?k.rank:0;
+  for(const k of S.skills){if(k.descRank==null)k.descRank=k.desc?k.rank:0;if(!Array.isArray(k.ups))k.ups=[];if(!Array.isArray(k.acts))k.acts=[];k.mastery=k.rank>=5?clamp(Math.round(+k.mastery||0),0,MASTERY_MAX):0}
   S.gear=(Array.isArray(S.gear)?S.gear:[]).filter(g=>g&&typeof g.name==='string'&&g.name.trim()).map(g=>Object.assign({desc:'',slot:'',level:1,xp:0,equipped:false,perks:[],origin:'found',turn:0,uses:0,acts:[]},g));
   for(const g of S.gear){if(!SLOTS.includes(g.slot))g.slot=inferSlot(g.name);g.level=clamp(Math.round(+g.level)||1,1,MAXLV);g.xp=Math.max(0,+g.xp||0);if(!Array.isArray(g.perks))g.perks=[];if(!Array.isArray(g.acts))g.acts=[]}
   skEdit=-1;skDraft=null;gEdit=-1;gDraft=null;gearMsg='';
@@ -1672,14 +1719,14 @@ document.addEventListener('submit',e=>{
   e.preventDefault();
   const k=S.skills[+f.dataset.skform];if(!k)return;
   const el=f.elements,err=f.querySelector('.skerr');
-  const n=el.n.value.trim().replace(/\s+/g,' ').slice(0,60),d=el.d.value.trim().replace(/\s+/g,' ').slice(0,200),st=STATS.includes(el.s.value)?el.s.value:'',r=clamp(+el.r.value||k.rank,1,5);
+  const n=el.n.value.trim().replace(/\s+/g,' ').slice(0,60),d=el.d.value.trim().replace(/\s+/g,' ').slice(0,200),st=STATS.includes(el.s.value)?el.s.value:'',r=clamp(+el.r.value||skPow(k),1,5+MASTERY_MAX);
   if(!n){err.textContent='Give the skill a name.';el.n.focus();return}
   if(S.skills.some(x=>x!==k&&x.name.toLowerCase()===n.toLowerCase())){err.textContent=`You already have a skill called ${n}.`;el.n.focus();return}
   const ch=[];
   if(n!==k.name){ch.push(`renamed it from "${k.name}" to "${n}"`);renameSkillRefs(k.name,n);k.name=n}
   if(d!==k.desc){k.desc=d;k.custom=!!d;k.descRank=d?r:0;if(d)ch.push(`it now works like this: ${d.replace(/[.!\s]+$/,'')}`)}
   if(st!==k.stat){k.stat=st;if(st)ch.push(`it mainly uses ${SNAME[st]}`)}
-  if(r!==k.rank){k.rank=r;k.uses=0;if(k.custom)k.descRank=r;ch.push(`it is now ${RANK[r-1]} rank`)}
+  if(r!==skPow(k)){k.rank=Math.min(5,r);k.mastery=Math.max(0,r-5);k.uses=0;if(k.custom)k.descRank=r;ch.push(`it is now ${powName(r)} rank`)}
   const kd=el.k.value==='passive'?'passive':'active';
   if(kd!==(k.kind==='passive'?'passive':'active')){if(kd==='passive')k.kind='passive';else delete k.kind;ch.push(kd==='passive'?'it is now an always-on passive trait':'it is now an active skill they choose to use')}
   if(ch.length)note(`The player edited their skill ${n}: ${ch.join('; ')}. Treat this as true from now on.`);
@@ -1812,6 +1859,10 @@ document.addEventListener('click',async e=>{
       if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove';break}
       const g=S.gear[+v];if(!g)break;S.gear.splice(+v,1);gEdit=-1;gDraft=null;
       note(`The player got rid of their ${g.name}; they no longer have it.`);persist();renderAll();break}
+    case 'rmup':{
+      const k=S.skills[+v],j=+b.dataset.d;if(!k||!k.ups||!k.ups[j])break;
+      const u=k.ups.splice(j,1)[0];note(`The player's ${k.name} lost its upgrade ${u.name}.`);persist();renderSheet();
+      document.querySelector('[data-skform] .perkx button, [data-skform] input')?.focus();break}
     case 'rmperk':{
       const g=S.gear[+v],j=+b.dataset.d;if(!g||!g.perks[j])break;
       const p=g.perks.splice(j,1)[0];note(`The player's ${g.name} lost its perk ${p.name}.`);persist();renderSheet();
