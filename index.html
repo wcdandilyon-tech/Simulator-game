@@ -228,6 +228,18 @@ select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:10
 .gcard .gb button{min-height:32px;padding:0 10px;font-size:13px}
 .perkx{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
 .tagx .mk{color:var(--gold);font-size:17px}
+.itb{min-height:38px;padding:4px 14px;border-radius:999px;background:var(--panel2);border-color:transparent;font-size:15px;font-weight:400;text-align:left;overflow-wrap:anywhere}
+.itb.on{border-color:var(--vio);font-weight:700}
+.itb.gi::before{content:"⚔ ";color:var(--gold)}
+.invbar{margin-top:8px;border:1.5px solid var(--vio);border-radius:12px;padding:8px 12px;display:grid;gap:6px;font-size:15px}
+.invbar .btns{margin:0}
+.invbar .btns button{min-height:40px}
+.stash{margin-top:12px;border:1px dashed var(--line);border-radius:12px;padding:6px 12px 10px}
+.stash>b{font-size:15px}
+.stash .sp{font-size:14px;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 4px;color:var(--mute)}
+.stash .itb{background:transparent;border:1.5px dashed var(--line)}.stash .itb.on{border:1.5px solid var(--vio)}
+.stash .here{font-size:12px;font-weight:800;color:var(--bg);background:var(--vio);border-radius:999px;padding:1px 8px}
+.gcard.away{border-style:dashed;border-left-style:solid;opacity:.85}
 .pvn{font-size:16px;padding:6px 0;overflow-wrap:anywhere}
 .jr{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:8px}
 .jr summary{font-size:16px}
@@ -695,7 +707,7 @@ $('#newgame').addEventListener('submit',e=>{
     name:$('#cname').value.trim()||'The Stranger',who:$('#who').value.trim(),
     skills:[],gear:[],style:{},foes:[],combos:{},endure:{},startSkills:parseSkills($('#abil').value),startPassives:parseSkills($('#pasv').value),
     difficulty:D.diff,mature:D.mature,goal:nogoal?'':$('#goal').value.trim(),brain:D.brain,level:D.level,xp:0,
-    stats:{...D.stats},train:{},points:0,gold:0,items:[],location:'',goalPct:0,goalDone:false,dead:false,hp:1,
+    stats:{...D.stats},train:{},points:0,gold:0,items:[],stash:[],location:'',goalPct:0,goalDone:false,dead:false,hp:1,
     log:[],mem:[],codex:{},chapters:[],turns:[],notes:[],turn:0,lastRoll:null};
   S.hp=maxHp();
   S.skills=[];
@@ -1032,7 +1044,43 @@ const SLOTRX={weapon:/\b(sword|longsword|shortsword|broadsword|greatsword|blade|
   armor:/\b(armou?r|shield|buckler|helm|helmet|mail|chainmail|plate|breastplate|cuirass|vest|suit|cloak|coat|jacket|robe|boot|glove|gauntlet|bracer|greaves|mask|hood|cape|gambeson|harness|exosuit)s?\b/i,
   trinket:/\b(ring|amulet|necklace|charm|talisman|pendant|locket|coin|token|medal|medallion|crown|circlet|bracelet|earring|idol|relic|gem|jewel|crystal|orb|rune|totem|feather|photo|photograph|keepsake|rosary)s?\b/i};
 const inferSlot=n=>SLOTS.find(k=>SLOTRX[k]&&SLOTRX[k].test(n))||'tool';
-const gearEq=()=>S.gear.filter(g=>g.equipped);
+const gearEq=()=>S.gear.filter(g=>g.equipped&&!g.away);
+/* ---------- what the player carries vs. stored elsewhere ---------- */
+const normPlace=t=>String(t||'').toLowerCase().replace(/\b(the|a|an|your|my|their)\b/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const samePlace=(a,b)=>{const x=normPlace(a),y=normPlace(b);return !!x&&!!y&&(x===y||x.includes(y)||y.includes(x))};
+const placeHere=w=>samePlace(w,S.location);
+const nameIs=(n,lo)=>!!n&&n.toLowerCase()===lo;
+function stashOne(name,where){
+  const lo=String(name||'').trim().toLowerCase(),w=String(where||'').trim().slice(0,60)||'where you left it';if(!lo)return null;
+  const i=S.items.findIndex(x=>x.toLowerCase()===lo);
+  if(i>=0){const n=S.items.splice(i,1)[0];S.stash.push({name:n,where:w,turn:S.turn||0});if(S.stash.length>100)S.stash.shift();return {name:n,where:w}}
+  const g=S.gear.find(g=>!g.away&&(nameIs(g.name,lo)||nameIs(g.was,lo)));
+  if(g){g.wasEq=!!g.equipped;g.equipped=false;g.away=w;return {name:g.name,where:w}}
+  return null;
+}
+function retrieveOne(name){
+  const lo=String(name||'').trim().toLowerCase();if(!lo)return null;
+  const si=S.stash.findIndex(e=>nameIs(e.name,lo));
+  if(si>=0){if(S.items.length>=60)return null;const e=S.stash.splice(si,1)[0];S.items.push(e.name);return e}
+  const g=S.gear.find(g=>g.away&&(nameIs(g.name,lo)||nameIs(g.was,lo)));
+  if(g){const w=g.away;delete g.away;g.equipped=!!g.wasEq&&gearEq().length<GEAR_EQUIP;delete g.wasEq;return {name:g.name,where:w}}
+  return null;
+}
+function logMoves(left,back){
+  const by={};for(const e of left)(by[e.where]||(by[e.where]=[])).push(e.name);
+  for(const [w,l] of Object.entries(by))addLog({t:'gear',text:`Left at ${w}: ${l.join(', ')}. Still yours, but not on you.`});
+  if(back.length)addLog({t:'gear',text:`Back on you: ${back.map(e=>e.name).join(', ')}.`});
+}
+const awayList=()=>[...S.stash.map((e,i)=>({k:'s',i,name:e.name,where:e.where})),...S.gear.map((g,i)=>g.away?{k:'g',i,name:g.name,where:g.away}:null).filter(Boolean)];
+function stashSummary(){
+  const by={};for(const e of awayList()){const k=normPlace(e.where);(by[k]||(by[k]={where:e.where,l:[]})).l.push(e.name)}
+  return Object.values(by).map(x=>`${x.l.join(', ')} at ${x.where}${placeHere(x.where)?' (where they are now)':''}`).join('; ');
+}
+function moveLine(){
+  if(S.invCheck)return `\nINVENTORY CHECK: the game now tracks which possessions are actually on the player. Using the story so far, move anything in their items or gear that is NOT with them right now (set up at a camp or base, stored somewhere, left behind, lent to someone) into "items_stash" with where it is. Leave alone everything they really carry.`;
+  const m=S.moved;if(!m||m.turn!==S.turn||!m.from)return '';
+  return `\nJUST MOVED: last turn the player went from "${m.from}" to "${m.to}". What they carry came with them, but anything they set up, put down, stored or left behind at ${m.from} stays there. If the story shows any of their items or gear was left there and it is not already stored, add it to "items_stash" with "where":"${m.from}". Never stash something they clearly kept on them.`;
+}
 const armorVal=()=>gearEq().filter(g=>g.slot==='armor').reduce((a,g)=>a+gearBonus(g),0);
 const exactGear=n=>{const l=String(n||'').trim().toLowerCase();return l?S.gear.find(g=>g.name.toLowerCase()===l)||null:null};
 function findGear(name){
@@ -1091,7 +1139,7 @@ function gearDescLine(){
   const l=gearDescDue();if(!l.length)return '';
   return `\nDESCRIBE GEAR: in "gear_desc", write one vivid sentence for each of these GEAR pieces saying what it is and what it can do at its level, in this world's style: ${l.map(g=>`${g.name} (${g.slot}, level ${g.level} ${RARITY[gearTier(g)]})`).join('; ')}.`;
 }
-const gearLines=()=>S.gear.length?S.gear.map(g=>`- ${g.name} [${g.slot}, ${g.equipped?'equipped':'in pack'}]: level ${g.level} ${RARITY[gearTier(g)]}, +${gearBonus(g)} to checks it helps${g.slot==='armor'&&g.equipped?`, absorbs up to ${gearBonus(g)} damage a turn`:''}${g.was?`, formerly called ${g.was}`:''}${g.desc?'. '+g.desc.replace(/[.\s]+$/,''):''}.${g.perks.length?` Perks: ${g.perks.map(p=>p.name+(p.effect?` (${p.effect.replace(/[.\s]+$/,'')})`:'')).join('; ')}.`:''}`).join('\n'):'(none yet)';
+const gearLines=()=>S.gear.length?S.gear.map(g=>`- ${g.name} [${g.slot}, ${g.away?`STORED at ${g.away}, not on them`:g.equipped?'equipped':'in pack'}]: level ${g.level} ${RARITY[gearTier(g)]}, +${gearBonus(g)} to checks it helps${g.slot==='armor'&&g.equipped?`, absorbs up to ${gearBonus(g)} damage a turn`:''}${g.was?`, formerly called ${g.was}`:''}${g.desc?'. '+g.desc.replace(/[.\s]+$/,''):''}.${g.perks.length?` Perks: ${g.perks.map(p=>p.name+(p.effect?` (${p.effect.replace(/[.\s]+$/,'')})`:'')).join('; ')}.`:''}`).join('\n'):'(none yet)';
 const OFFPERK={weapon:[['Keen Edge','It finds the gaps in any armor.'],['Swift Strikes','It moves faster in your hands than it should.'],['Brutal Impact','Its hits stagger even bigger foes.'],['Unbreakable','Nothing seems able to break it.'],['Hunter\'s Instinct','It seems to guide your hand toward weak points.'],['Feared Name','Enemies who know it hesitate.']],
   armor:[['Reinforced','It turns aside blows that would have cut deep.'],['Fitted','It moves with you like your own skin.'],['Weatherproof','Rain, fire and frost barely reach you through it.'],['Deflection','Glancing blows slide right off.'],['Second Skin','You barely notice you are wearing it.'],['Bulwark','It holds firm against crushing force.']],
   tool:[['Reliable','It works every time, even in a pinch.'],['Precision','Fine work comes easier with it.'],['Rugged','It survives drops, soakings and abuse.'],['Versatile','It handles jobs it was never made for.'],['Quick Draw','It is in your hand the moment you need it.'],['Masterwork','It works as well as the best of its kind.']],
@@ -1100,7 +1148,7 @@ const OFFPERK={weapon:[['Keen Edge','It finds the gaps in any armor.'],['Swift S
 /* ---------- prompt building ---------- */
 const skLines=l=>l.length?l.map(k=>`- ${k.name}: ${rankName(k)}, rank ${k.rank} of 5${k.rank>=5?`, mastery ${k.mastery||0} of ${MASTERY_MAX}`:''}, +${skBonus(k)} to checks it applies to${k.stat?`, usually ${SNAME[k.stat]}`:''}${k.from?`, a fusion of ${k.from.join(' + ')}`:''}${k.desc?'. '+k.desc.replace(/[.\s]+$/,''):''}.${k.ups&&k.ups.length?` Upgrades: ${k.ups.map(u=>u.name+(u.effect?` (${u.effect.replace(/[.\s]+$/,'')})`:'')).join('; ')}.`:''}`).join('\n'):'(none yet)';
 function sheetLine(){
-  return `Level ${S.level} (proficiency +${prof(S.level)}) · HP ${S.hp}/${maxHp()} · ${STATS.map(k=>`${k} ${S.stats[k]} (${mod(S.stats[k])>=0?'+':''}${mod(S.stats[k])})`).join(', ')} · Gold ${S.gold} · Items: ${S.items.join(', ')||'none'} · Equipped gear: ${gearEq().map(g=>`${g.name} (lv ${g.level}, +${gearBonus(g)})`).join(', ')||'none'} · Arsenal: ${S.skills.filter(k=>k.kind!=='passive').map(k=>`${k.name} (${rankName(k)}, +${skBonus(k)})`).join(', ')||'none'} · Passive traits: ${S.skills.filter(k=>k.kind==='passive').map(k=>`${k.name} (${rankName(k)}, +${skBonus(k)})`).join(', ')||'none'} · Location: ${S.location||'unknown'}${S.goal?` · Goal progress ${S.goalPct}%`:''}`;
+  return `Level ${S.level} (proficiency +${prof(S.level)}) · HP ${S.hp}/${maxHp()} · ${STATS.map(k=>`${k} ${S.stats[k]} (${mod(S.stats[k])>=0?'+':''}${mod(S.stats[k])})`).join(', ')} · Gold ${S.gold} · Items on them: ${S.items.join(', ')||'none'} · Stored elsewhere (theirs, but NOT on them): ${stashSummary()||'nothing'} · Equipped gear: ${gearEq().map(g=>`${g.name} (lv ${g.level}, +${gearBonus(g)})`).join(', ')||'none'} · Arsenal: ${S.skills.filter(k=>k.kind!=='passive').map(k=>`${k.name} (${rankName(k)}, +${skBonus(k)})`).join(', ')||'none'} · Passive traits: ${S.skills.filter(k=>k.kind==='passive').map(k=>`${k.name} (${rankName(k)}, +${skBonus(k)})`).join(', ')||'none'} · Location: ${S.location||'unknown'}${S.goal?` · Goal progress ${S.goalPct}%`:''}`;
 }
 function rulesText(){
   const d=DIFF[S.difficulty];
@@ -1177,17 +1225,23 @@ GEAR LEVELS UP WITH THE PLAYER
 - New equipment worth keeping (weapons, armor, tools, keepsakes) goes in "gear_add" at level ${Math.max(1,S.level-3)}-${S.level} (better finds closer to ${S.level}). Consumables, supplies, loot, keys and quest objects go in "items_add". Lost, broken, stolen, sold or given-away gear goes in "items_remove" with its exact name.
 - Gear grows by leveling with the player, not through the story: a smith or tinkerer can repair or restyle a piece, but its level and perks only come from growth. The player can edit their gear on their sheet; the GEAR list is always the current truth.
 
+WHAT THE PLAYER CARRIES
+- "Items on them" and gear that is not STORED are what the character has on them right now. Things "Stored elsewhere" are still theirs but NOT on them: they cannot use, wear, show or hand over a stored thing until they go back for it or someone brings it, so an attempt to use one fails or becomes a trip to fetch it.
+- Whenever the character sets something up and walks away (a tarp over their base, a pitched tent, a trap), puts something down, stores it (at a base, in a vehicle, on a ship, in a locker), hides it, lends it to someone, or leaves an area without taking it, list it in "items_stash" with where it now is. Big or fixed things (a camp, a cart, a boat, a workbench) stay behind whenever the player leaves. Things they wear or keep in pockets, holsters or a pack on their back go with them. Judge from the story, and never stash something they clearly kept.
+- When they get a stored thing back (they must be where it is, or someone brings it), list it in "items_retrieve". Stored things can be stolen, ruined or lost while the player is away: use "items_remove".
+
 FORMAT OF EVERY REPLY
 First the narration: ${S.brain==='fast'?'80-150':'100-200'} words, second person ("you"), present tense, vivid and concrete. Name NPCs and give them motives. No headings, no bullet lists, no markdown, no dice numbers (the game shows the roll). End on a moment where the player must decide what to do.
 NEVER offer, list, suggest or hint at choices or possible actions: no "you could...", no "will you X or Y?", no "options include". NPCs may make requests or demands in character, but never present the player with a menu. The player figures out what to do entirely on their own.
 Then a line containing only ${MARK} and after it one JSON object and nothing else:
-{"check":{"stat":"DEX","dc":13,"mode":"normal","skill":"Parkour","gear":null,"prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"skills_used":["Parkour"],"skills_learned":[],"skill_desc":{},"skill_upgrades":[],"passives_triggered":[],"endured":[],"gear_add":[],"gear_used":[],"gear_perks":[],"gear_desc":{},"foes":[{"name":"Dutch","tier":"elite","status":"active","level":4,"mind":"cunning","desc":"Leader of the bridge gang."}],"adapt":[],"location":"Short place name","goal":0,"goal_done":false,"challenge":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
+{"check":{"stat":"DEX","dc":13,"mode":"normal","skill":"Parkour","gear":null,"prof":false,"why":"leap the gap"},"hp":0,"xp":10,"gold":0,"items_add":[],"items_remove":[],"items_stash":[],"items_retrieve":[],"skills_used":["Parkour"],"skills_learned":[],"skill_desc":{},"skill_upgrades":[],"passives_triggered":[],"endured":[],"gear_add":[],"gear_used":[],"gear_perks":[],"gear_desc":{},"foes":[{"name":"Dutch","tier":"elite","status":"active","level":4,"mind":"cunning","desc":"Leader of the bridge gang."}],"adapt":[],"location":"Short place name","goal":0,"goal_done":false,"challenge":false,"summary":"One or two sentences on what happened this turn.","remember":{"Dutch":"Leader of the bridge gang. Took Sam's crowbar. Will only discuss the gate if his brother Kenji lives."}}
 - "check" is null when no roll was needed. "mode" is normal, advantage or disadvantage.
 - "goal" is how many percentage points closer the goal got this turn (0 to 30, negative for a setback); "goal_done" is true only when the goal is truly complete.
 - "foes" lists every enemy involved this turn, using exact names for known ones: tier minion, regular, elite or boss; status "active" (present and hostile), "fled" (escaped), "defeated" (beaten but alive), "dead", or "ally" (no longer an enemy). A nameless group can be one entry ("Bridge gang thugs"). "mind" is "cunning" (thinks and plans), "beast" (instinct only) or "mindless" (no mind of its own: shambling undead, golems, swarms). Empty when no enemies are involved.
 - "adapt" is a list of {"foe":"Dutch","skill":"Parkour","counter":"Rooftop sharpshooters now watch every gap."} for each enemy that develops a counter to one of the player's skills. Always include one for every ADAPTATION DUE.
 - "skill" in check is the exact ARSENAL skill name that applied, or null. "skills_learned" is a list of {"name":"Shadow Step","desc":"One sentence on what it lets them do.","stat":"DEX","type":"active","from":[]}, usually empty; "type" is "active" for a skill they use, or "passive" for an always-on trait; for a fusion, "from" lists the exact names of the skills it merges.
 - "skill_desc" maps exact skill or passive trait names to a one-sentence description. Fill it only when DESCRIBE SKILLS asks; otherwise leave it {}.
+- "items_stash" is a list of {"item":"exact item or gear name","where":"Short place name"} for things that stay behind somewhere; "items_retrieve" lists exact names of stored things that are back on the player this turn. Both are usually empty.
 - "skill_upgrades" is only for a SKILL UPGRADE: a list of {"skill":"exact skill or trait name","name":"Short upgrade name","effect":"One sentence on the new ability."}; otherwise leave it [].
 - "gear" in check is the exact GEAR name that helped, or null. "gear_add" is a list of {"name":"Rusty crowbar","desc":"One sentence on what it is.","slot":"weapon","level":${Math.max(1,S.level-1)}} where "slot" is weapon, armor, tool or trinket. "gear_used" lists exact GEAR names used this turn. "gear_perks" is only for a GEAR MILESTONE: a list of {"gear":"exact name","perk":"Short perk name","effect":"One sentence on what it does.","rename":null,"desc":"Its new one-sentence description"}. "gear_desc" maps exact GEAR names to a one-sentence description; fill it only when DESCRIBE GEAR asks.
 - "summary" must capture everything that could matter later: who, what, where, and any promise, debt, injury, item, secret or decision.
@@ -1207,7 +1261,7 @@ function turnText(action,r1,r2,start,pr){
   const pm=pd?`\nPASSIVE MILESTONE: the player has endured ${pd.tag} ${pd.n} times${pd.acts.length?` (for example: "${pd.acts.join('"; "')}")`:''}. Their body or mind adapts: award ONE passive trait in skills_learned with "type":"passive" that protects them against ${pd.tag} or turns it to their advantage. Name it in this world's style and show the change in the narration.`:'';
   const ms=ooc||cd||pd?null:skillMilestone();
   const sm=ms?`\nSKILL MILESTONE: the player keeps relying on ${SNAME[ms.stat]} (${ms.n} checks since their last new skill), for example: "${ms.acts.join('"; "')}". If they have shown a consistent way of doing things, award ONE new skill in skills_learned that captures it. Do not duplicate a skill they already have.`:'';
-  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.${ch}${at}${cm}${pm}${sm}${ooc?'':descLine()+upgradeLine()+gearMilestoneLine()+gearDescLine()}`;
+  return `PLAYER ACTION: ${action}\n\nCURRENT SHEET: ${sheetLine()}\n${S.notes.length?'SINCE LAST TURN: '+S.notes.join(' ')+'\n':''}DICE: this turn's two d20 rolls are ${r1} and ${r2}.${ch}${at}${cm}${pm}${sm}${ooc?'':moveLine()+descLine()+upgradeLine()+gearMilestoneLine()+gearDescLine()}`;
 }
 
 /* ---------- offline Game Master ---------- */
@@ -1260,7 +1314,10 @@ function offlineGM(action,r1,r2,start,pr){
     const lo=action.toLowerCase();
     const men=S.skills.filter(k=>k.name.toLowerCase().split(/\W+/).some(w=>w.length>3&&lo.includes(w))).slice(0,4);
     if(!stat&&men.length)stat=men[0].stat||'DEX';
-    const gm=S.gear.filter(g=>g.name.toLowerCase().split(/\W+/).some(w=>w.length>3&&lo.includes(w))).slice(0,3),gp=gm.find(g=>g.equipped)||gm[0];
+    const has=n=>String(n).toLowerCase().split(/\W+/).some(w=>w.length>3&&lo.includes(w));
+    if(/\b(leave|leaving|drop|put down|set down|set up|stash|store|hide|bury)\b/i.test(action)){const l=[...S.items.filter(has),...S.gear.filter(g=>!g.away&&has(g.name)).map(g=>g.name)].slice(0,4);if(l.length)st.items_stash=l.map(n=>({item:n,where:S.location}))}
+    if(/\b(get|grab|take|retrieve|pick up|collect|fetch|recover)\b/i.test(action)){const r=[...S.stash.filter(e=>has(e.name)&&placeHere(e.where)).map(e=>e.name),...S.gear.filter(g=>g.away&&has(g.name)&&placeHere(g.away)).map(g=>g.name)];if(r.length)st.items_retrieve=r}
+    const gm=S.gear.filter(g=>!g.away&&!(st.items_stash||[]).some(x=>x.item===g.name)).filter(g=>g.name.toLowerCase().split(/\W+/).some(w=>w.length>3&&lo.includes(w))).slice(0,3),gp=gm.find(g=>g.equipped)||gm[0];
     if(!stat&&gp)stat={weapon:'STR',armor:'CON',tool:'DEX',trinket:'WIS'}[gp.slot];
     if(!stat){
       narr=`${cap(a)}. ${pick(CALM)} ${pick(WORLD)}`;
@@ -1372,13 +1429,13 @@ function parseReply(raw){
 }
 const strList=(a,n=6)=>Array.isArray(a)?a.map(x=>String(x).trim().slice(0,60)).filter(Boolean).slice(0,n):[];
 function applyState(st,r1,r2,entry,action,start){
-  const c=st.check,usedG=new Set(strList(st.gear_used,8).map(findGear).filter(Boolean));gearMsg='';
+  const c=st.check,usedG=new Set(strList(st.gear_used,8).map(findGear).filter(g=>g&&!g.away)),loc0=S.location;gearMsg='';invMsg='';
   if(c&&typeof c==='object'&&STATS.includes(String(c.stat).toUpperCase())&&Number.isFinite(+c.dc)){
     const stat=String(c.stat).toUpperCase(),dc=clamp(Math.round(+c.dc),1,40);
     const mode=['advantage','disadvantage'].includes(c.mode)?c.mode:'normal';
     const die=mode==='advantage'?Math.max(r1,r2):mode==='disadvantage'?Math.min(r1,r2):r1;
     const sk=c.skill?findSkill(c.skill):null;
-    const gr=c.gear?findGear(c.gear):c.gear===undefined&&usedG.size?[...usedG][0]:null,gb=gr?gearBonus(gr):0;if(gr)usedG.add(gr);
+    const gr0=c.gear?findGear(c.gear):c.gear===undefined&&usedG.size?[...usedG][0]:null,gr=gr0&&!gr0.away?gr0:null,gb=gr?gearBonus(gr):0;if(gr)usedG.add(gr);
     const pb=sk?skBonus(sk):c.prof?prof(S.level):0,m=mod(S.stats[stat]),total=die+m+pb+gb;
     const ok=die===20||(die!==1&&total>=dc);
     entry.roll={stat,dc,mode,die,other:mode==='normal'?null:(die===r1?r2:r1),m,pb,sk:sk?sk.name:pb?'prof':'',gb,gr:gr?gr.name:'',total,ok,why:String(c.why||'').slice(0,60),crit:die===20?'hit':die===1?'miss':''};
@@ -1393,13 +1450,28 @@ function applyState(st,r1,r2,entry,action,start){
     const lo=it.toLowerCase(),i=S.items.findIndex(x=>x.toLowerCase()===lo);
     if(i>=0){S.items.splice(i,1);continue}
     const gi=S.gear.findIndex(g=>g.name.toLowerCase()===lo||(g.was&&g.was.toLowerCase()===lo));
-    if(gi>=0){const g=S.gear.splice(gi,1)[0];usedG.delete(g);lost.push(g.name)}
+    if(gi>=0){const g=S.gear.splice(gi,1)[0];usedG.delete(g);lost.push(g.name);continue}
+    const si=S.stash.findIndex(e=>nameIs(e.name,lo));if(si>=0)S.stash.splice(si,1);
   }
-  for(const it of strList(st.items_add))if(S.items.length<60&&!exactGear(it))S.items.push(it);
+  const left=[],back=[];
+  for(const it of strList(st.items_add)){
+    const si=S.stash.findIndex(e=>nameIs(e.name,it.toLowerCase())&&(placeHere(e.where)||samePlace(e.where,st.location)));
+    if(si>=0){const r=retrieveOne(S.stash[si].name);if(r){back.push(r);continue}}
+    if(S.items.length<60&&!exactGear(it))S.items.push(it);
+  }
   const got=[];
-  for(const x of (Array.isArray(st.gear_add)?st.gear_add:[]).slice(0,4)){const g=addGear(x,start?'start':'found',start?S.level:Math.max(1,S.level-1));if(g)got.push(g)}
+  for(const x of (Array.isArray(st.gear_add)?st.gear_add:[]).slice(0,4)){
+    const ex=exactGear(x&&typeof x==='object'?x.name:x);if(ex&&ex.away){const r=retrieveOne(ex.name);if(r)back.push(r);continue}
+    const g=addGear(x,start?'start':'found',start?S.level:Math.max(1,S.level-1));if(g)got.push(g)}
+  for(const n of strList(st.items_retrieve,12)){const r=retrieveOne(n);if(r)back.push(r)}
+  for(const x of (Array.isArray(st.items_stash)?st.items_stash:[]).slice(0,12)){
+    const o=x&&typeof x==='object'?x:{item:x},r=stashOne(o.item||o.name,o.where||loc0||st.location);
+    if(r){left.push(r);for(const g of usedG)if(g.away)usedG.delete(g)}
+  }
+  if(S.invCheck&&action&&!/^\(ooc\)/i.test(action))delete S.invCheck;
   if(got.length)addLog({t:'gear',text:`New gear: ${got.map(gearTag).join('; ')}. It levels up with you.`});
   if(lost.length)addLog({t:'gear',text:`Gear lost: ${lost.join(', ')}.`});
+  logMoves(left,back);
   for(const g of usedG){g.uses=(g.uses||0)+1;if(action){g.acts.push(String(action).slice(0,90));g.acts=g.acts.slice(-2)}}
   applyGearPerks(st.gear_perks);
   if(st.gear_desc&&typeof st.gear_desc==='object'&&!Array.isArray(st.gear_desc))
@@ -1421,7 +1493,7 @@ function applyState(st,r1,r2,entry,action,start){
       if(k&&t&&!(k.custom&&k.desc)){k.desc=t;k.descRank=skPow(k)}
     }
   trackFoes(st.foes,usedN);applyAdapt(st.adapt);
-  if(st.location)S.location=String(st.location).slice(0,60);
+  if(st.location){const nl=String(st.location).trim().slice(0,60);if(nl&&S.location&&!samePlace(nl,S.location))S.moved={from:S.location,to:nl,turn:S.turn};if(nl)S.location=nl}
   const xp=clamp(Math.round((+st.xp||0)*(DIFF[S.difficulty].xp||1)),0,800);if(xp)gainXP(xp);
   let dh=Math.round(+st.hp||0);
   if(dh<0){
@@ -1540,7 +1612,6 @@ function renderSheet(){
     return `<div class="sc"><div class="k">${k}</div><b>${v}</b><div class="md">${sg(mod(v))}</div><div class="tr" title="Training progress"><i style="width:${tp}%"></i></div>
       ${plus||minus?`<div class="pm">${minus?`<button type="button" data-act="inc" data-v="${k}" data-d="-1" aria-label="Lower ${SNAME[k]}">−</button>`:''}${plus?`<button type="button" data-act="inc" data-v="${k}" data-d="1" aria-label="Raise ${SNAME[k]}">+</button>`:''}</div>`:''}</div>`;
   }).join('');
-  const inv=S.items.length?`<div class="list">${S.items.map((x,i)=>`<span class="tagx"><span>${esc(x)}</span><button type="button" class="mk" data-act="mkgear" data-v="${i}" title="Make it gear that levels up with you" aria-label="Make ${esc(x)} gear that levels up with you">⚔</button><button type="button" data-act="rmit" data-v="${i}" aria-label="Remove ${esc(x)}">×</button></span>`).join('')}</div>`:`<p class="empty">None yet.</p>`;
   $('#sheet').innerHTML=`
     <div class="diebox">${dieSVG(lr?lr.n:20,justRolled&&lr?'land':'')}<p class="dcap ${lr?(lr.ok?'ok':'bad'):''}">${lr?esc(lr.cap):'No rolls yet'}</p></div>
     <h2>${esc(S.name)}</h2>
@@ -1565,8 +1636,7 @@ function renderSheet(){
     ${foesView()}
     <h3>Gear <small>levels up with you</small></h3>
     ${gearView()}
-    <h3>Inventory <small>tap ⚔ to make an item gear</small></h3>${inv}
-    <form class="addrow" data-form="it"><input placeholder="Add an item" maxlength="60" aria-label="New item"><button type="submit">Add</button></form>
+    <h3>Inventory <small>what you have on you · tap an item</small></h3>${invView()}
     <h3>Goal ${S.goal?`<small>${S.goalPct}%</small>`:''}</h3>
     ${S.goal?`<p class="goaltxt">${esc(S.goal)}${S.goalDone?' <b>Complete!</b>':''}</p><div class="trk"><i style="width:${S.goalPct}%"></i></div>`:`<p class="empty">Free roam. No goal set.</p>`}
     <form class="addrow" data-form="goal" style="margin-top:10px"><input placeholder="${S.goal?'Change the goal':'Set a goal'}" maxlength="300" aria-label="Goal"><button type="submit">Set</button></form>
@@ -1597,11 +1667,27 @@ function foesView(){
   return `<div class="foes">${live.map(card).join('')||'<p class="empty">No active enemies right now.</p>'}</div>
     ${gone.length?`<details class="jr"><summary>Gone or no longer enemies (${gone.length})</summary>${gone.map(f=>`<div class="ln"><b>${esc(f.name)}</b> ${FSTAT[f.status]} · was level ${esc(f.level)}</div>`).join('')}</details>`:''}`;
 }
+let invSel=null,invMsg='';
+function invView(){
+  const sel=invSel,isSel=(k,n)=>!!sel&&sel.k===k&&sel.name===n;
+  const tag=(k,i,n)=>`<button type="button" class="itb${k==='g'?' gi':''}${isSel(k,n)?' on':''}" data-act="invsel" data-v="${k}:${i}" aria-pressed="${isSel(k,n)}">${esc(n)}</button>`;
+  const ci=sel&&sel.k==='c'?S.items.indexOf(sel.name):-1;
+  const bar=ci>=0?`<div class="invbar" role="group" aria-label="${esc(S.items[ci])}"><b>${esc(S.items[ci])}</b><div class="btns"><button type="button" data-act="stashit" data-v="${ci}">Leave it ${S.location?'at '+esc(S.location):'here'}</button><button type="button" data-act="mkgear" data-v="${ci}">Make it gear ⚔</button><button type="button" class="ghost" data-act="rmit" data-v="${ci}">Remove</button></div></div>`:'';
+  const away=awayList(),groups={};
+  for(const e of away){const k=normPlace(e.where);(groups[k]||(groups[k]={where:e.where,here:placeHere(e.where),l:[]})).l.push(e)}
+  const gl=Object.values(groups).sort((a,b)=>b.here-a.here);
+  const as=sel&&sel.k!=='c'?away.find(e=>e.k===sel.k&&e.name===sel.name):null;
+  const abar=as?`<div class="invbar" role="group" aria-label="${esc(as.name)}"><b>${esc(as.name)} <span class="mute" style="font-weight:400">at ${esc(as.where)}</span></b><div class="btns">${placeHere(as.where)?`<button type="button" class="go" data-act="takeit" data-v="${as.k}:${as.i}">Take it</button>`:`<button type="button" data-act="goget" data-v="${as.k}:${as.i}">Go back for it</button><button type="button" class="ghost" data-act="takeit" data-v="${as.k}:${as.i}">It's on me</button>`}${as.k==='s'?`<button type="button" class="ghost" data-act="rmst" data-v="${as.i}">Remove</button>`:''}</div></div>`:'';
+  return `${invMsg?`<div class="notice">${esc(invMsg)}</div>`:''}${S.items.length?`<div class="list">${S.items.map((x,i)=>tag('c',i,x)).join('')}</div>`:'<p class="empty">Nothing on you.</p>'}${bar}
+    <form class="addrow" data-form="it"><input placeholder="Add an item" maxlength="60" aria-label="New item"><button type="submit">Add</button></form>
+    ${gl.length?`<div class="stash"><b>Stored elsewhere</b> <span class="mute" style="font-size:14px">yours, but not on you</span>${gl.map(g=>`<div class="sp">${esc(g.where)}${g.here?'<span class="here">You are here</span>':''}</div><div class="list">${g.l.map(e=>tag(e.k,e.i,e.name)).join('')}</div>${as&&g.l.some(e=>e.k===as.k&&e.i===as.i)?abar:''}`).join('')}</div>`:''}`;
+}
 let gEdit=-1,gDraft=null,gearMsg='';
 function gearView(){
   const eq=gearEq().length,ar=armorVal(),msg=gearMsg?`<div class="notice">${esc(gearMsg)}</div>`:'';
   if(!S.gear.length)return `${msg}<p class="empty">No gear yet. Weapons, armor, tools and keepsakes you get go here and level up with you. Tap ⚔ on an inventory item to make it gear.</p>`;
-  return `${msg}<p class="ginfo">${eq} of ${GEAR_EQUIP} equipped${ar?` · armor absorbs up to ${ar} damage a turn`:''}</p><div class="ars">${S.gear.map(gCard).join('')}</div>`;
+  const aw=S.gear.filter(g=>g.away).length;
+  return `${msg}<p class="ginfo">${eq} of ${GEAR_EQUIP} equipped${aw?` · ${aw} stored elsewhere`:''}${ar?` · armor absorbs up to ${ar} damage a turn`:''}</p><div class="ars">${S.gear.map(gCard).join('')}</div>`;
 }
 function gForm(g,i){
   const d=gDraft&&gDraft.i===i?gDraft:{n:g.name,d:g.desc,s:g.slot,l:String(g.level)};
@@ -1621,12 +1707,14 @@ function gCard(g,i){
   const prog=top?'Max level':held?(g.xp>=need?`Full: grows when you reach level ${g.level+1}`:`${g.xp}/${need} XP · can't pass your level`):`${g.xp}/${need} XP to level ${g.level+1}`;
   const pk=perksOwed(g)>0?'new perk coming':g.perks.length>=6?'all perks unlocked':`next perk at level ${nextPerkLv(g)}`;
   const org=g.origin==='start'?'Starting gear':g.origin==='made'?`Made gear on turn ${esc(g.turn)}`:`Found on turn ${esc(g.turn)}`;
-  return `<div class="gcard r${t}${g.equipped?'':' off'}"><div class="top"><button type="button" class="skn" data-act="usegear" data-v="${i}" title="Use this gear">${esc(g.name)}</button><span class="rar">${RARITY[t]}</span><span class="lv">Lv ${esc(g.level)} · +${gearBonus(g)}</span></div>
-    <div class="fm">${SLOTN[g.slot]} · ${g.equipped?'Equipped':'In your pack'} · ${org}${g.was?` · once called ${esc(g.was)}`:''}</div>
+  const btns=g.away?(placeHere(g.away)?`<button type="button" class="go" data-act="takeit" data-v="g:${i}">Take it</button>`:`<button type="button" data-act="goget" data-v="g:${i}">Go back for it</button><button type="button" data-act="takeit" data-v="g:${i}">It's on me</button>`)
+    :`<button type="button" data-act="equip" data-v="${i}" aria-pressed="${!!g.equipped}" aria-label="${g.equipped?'Unequip':'Equip'} ${esc(g.name)}">${g.equipped?'Unequip':'Equip'}</button><button type="button" data-act="stashg" data-v="${i}" aria-label="Leave ${esc(g.name)} ${S.location?'at '+esc(S.location):'here'}">Leave here</button>`;
+  return `<div class="gcard r${t}${g.away?' away':g.equipped?'':' off'}"><div class="top"><button type="button" class="skn" data-act="usegear" data-v="${i}" title="Use this gear">${esc(g.name)}</button><span class="rar">${RARITY[t]}</span><span class="lv">Lv ${esc(g.level)} · +${gearBonus(g)}</span></div>
+    <div class="fm">${SLOTN[g.slot]} · ${g.away?`<b>Stored at ${esc(g.away)}</b>, not on you`:g.equipped?'Equipped':'In your pack'} · ${org}${g.was?` · once called ${esc(g.was)}`:''}</div>
     ${g.desc?`<p>${esc(g.desc)}</p>`:`<p class="nodesc">No description yet. ${aiOn?'The Game Master will write one next turn, or tap':'Tap'} Edit to write your own.</p>`}
     ${g.perks.length?`<ul>${g.perks.map(p=>`<li><b>${esc(p.name)}</b>${p.effect?`: ${esc(p.effect)}`:''}</li>`).join('')}</ul>`:''}
     <div class="trk" title="Progress to next level"><i style="width:${pct}%"></i></div>
-    <div class="meta"><span>${prog} · ${pk}</span><span class="gb"><button type="button" data-act="equip" data-v="${i}" aria-pressed="${!!g.equipped}" aria-label="${g.equipped?'Unequip':'Equip'} ${esc(g.name)}">${g.equipped?'Unequip':'Equip'}</button><button type="button" data-act="edgear" data-v="${i}" aria-label="Edit ${esc(g.name)}">Edit</button></span></div></div>`;
+    <div class="meta"><span>${prog} · ${pk}</span><span class="gb">${btns}<button type="button" data-act="edgear" data-v="${i}" aria-label="Edit ${esc(g.name)}">Edit</button></span></div></div>`;
 }
 let skEdit=-1,skDraft=null;
 function skForm(k,i){
@@ -1694,7 +1782,9 @@ function openGame(fresh){
   for(const k of S.skills){if(k.descRank==null)k.descRank=k.desc?k.rank:0;if(!Array.isArray(k.ups))k.ups=[];if(!Array.isArray(k.acts))k.acts=[];k.mastery=k.rank>=5?clamp(Math.round(+k.mastery||0),0,MASTERY_MAX):0}
   S.gear=(Array.isArray(S.gear)?S.gear:[]).filter(g=>g&&typeof g.name==='string'&&g.name.trim()).map(g=>Object.assign({desc:'',slot:'',level:1,xp:0,equipped:false,perks:[],origin:'found',turn:0,uses:0,acts:[]},g));
   for(const g of S.gear){if(!SLOTS.includes(g.slot))g.slot=inferSlot(g.name);g.level=clamp(Math.round(+g.level)||1,1,MAXLV);g.xp=Math.max(0,+g.xp||0);if(!Array.isArray(g.perks))g.perks=[];if(!Array.isArray(g.acts))g.acts=[]}
-  skEdit=-1;skDraft=null;gEdit=-1;gDraft=null;gearMsg='';
+  if(!Array.isArray(S.stash)){S.stash=[];if(S.turn>0&&(S.items.length||S.gear.length))S.invCheck=true}
+  S.stash=S.stash.filter(e=>e&&typeof e.name==='string'&&e.name.trim()).map(e=>({name:e.name.slice(0,60),where:String(e.where||'somewhere').slice(0,60),turn:+e.turn||0}));
+  skEdit=-1;skDraft=null;gEdit=-1;gDraft=null;gearMsg='';invSel=null;invMsg='';
   $('#setup').hidden=true;$('#play').hidden=false;
   editMode=false;renderLog();renderAll();persist();
   if(fresh||!S.log.some(e=>e.t==='gm'))takeTurn('',{start:true});
@@ -1851,7 +1941,7 @@ document.addEventListener('click',async e=>{
     case 'equip':{
       const g=S.gear[+v];if(!g)break;
       if(!g.equipped&&gearEq().length>=GEAR_EQUIP){gearMsg=`You can have ${GEAR_EQUIP} pieces equipped. Unequip one first.`;renderSheet();document.querySelector(`#sheet [data-act=equip][data-v="${+v}"]`)?.focus();break}
-      g.equipped=!g.equipped;gearMsg='';note(`The player ${g.equipped?'equipped':'stowed'} their ${g.name}${g.equipped?'':' in their pack'}.`);persist();renderAll();
+      if(g.away)break;g.equipped=!g.equipped;gearMsg='';note(`The player ${g.equipped?'equipped':'stowed'} their ${g.name}${g.equipped?'':' in their pack'}.`);persist();renderAll();
       document.querySelector(`#sheet [data-act=equip][data-v="${+v}"]`)?.focus();break}
     case 'edgear':{gEdit=+v;gDraft=null;renderSheet();const f=document.querySelector('[data-gform] input');if(f){f.focus();f.scrollIntoView({block:'nearest'})}break}
     case 'cancelg':gEdit=-1;gDraft=null;renderSheet();break;
@@ -1868,13 +1958,30 @@ document.addEventListener('click',async e=>{
       const p=g.perks.splice(j,1)[0];note(`The player's ${g.name} lost its perk ${p.name}.`);persist();renderSheet();
       document.querySelector('[data-gform] .perkx button, [data-gform] input')?.focus();break}
     case 'mkgear':{
-      const it=S.items[+v];if(it==null)break;
+      const it=S.items[+v];if(it==null)break;invSel=null;
       if(!exactGear(it)&&S.gear.length>=GEAR_CAP){gearMsg=`You can carry up to ${GEAR_CAP} pieces of gear.`;renderSheet();break}
       const g=exactGear(it)?null:addGear({name:it},'made',Math.max(1,S.level-1));
       if(!g){S.items.splice(+v,1);persist();renderAll();break}
       gearMsg=`${g.name} is now ${g.slot==='armor'?'armor':'a '+g.slot} at level ${g.level}${g.equipped?', equipped':''}. It levels up with you.`;
       note(`The player made their ${g.name} part of their gear (${g.slot}, level ${g.level}); it grows with them now.`);persist();renderAll();break}
-    case 'rmit':S.items.splice(+v,1);persist();renderAll();break;
+    case 'rmit':S.items.splice(+v,1);invSel=null;persist();renderAll();break;
+    case 'invsel':{
+      const [k,i]=v.split(':'),n=k==='c'?S.items[+i]:k==='s'?S.stash[+i]?.name:S.gear[+i]?.name;if(n==null)break;
+      invSel=invSel&&invSel.k===k&&invSel.name===n?null:{k,name:n};invMsg='';renderSheet();
+      document.querySelector(`#sheet [data-act=invsel][data-v="${v}"]`)?.focus();break}
+    case 'stashit':case 'stashg':{
+      const n=a==='stashit'?S.items[+v]:S.gear[+v]?.name;if(n==null)break;
+      const r=stashOne(n,S.location||'where you left it');if(!r)break;
+      invSel=null;logMoves([r],[]);note(`The player left their ${r.name} at ${r.where}; it is no longer on them.`);persist();renderAll();break}
+    case 'takeit':{
+      const [k,i]=v.split(':'),n=k==='s'?S.stash[+i]?.name:S.gear[+i]?.name;if(n==null)break;
+      if(k==='s'&&S.items.length>=60){invMsg='Your inventory is full. Remove something first.';renderSheet();break}
+      const r=retrieveOne(n);if(!r)break;
+      invSel=null;logMoves([],[r]);note(`The player has their ${r.name} with them again (it was at ${r.where}).`);persist();renderAll();break}
+    case 'goget':{
+      const [k,i]=v.split(':'),e=k==='s'?S.stash[+i]:S.gear[+i];if(!e)break;
+      invSel=null;renderSheet();compose(`I go back to ${k==='s'?e.where:e.away} to get my ${e.name}`);break}
+    case 'rmst':{const e=S.stash[+v];if(!e)break;S.stash.splice(+v,1);invSel=null;note(`The player no longer has the ${e.name} they had stored at ${e.where}.`);persist();renderAll();break}
     case 'rmmem':{const k=Object.keys(S.codex)[+v];if(k!==undefined){delete S.codex[k];persist();renderSheet()}break}
     case 'diff':if(v!==S.difficulty){S.difficulty=v;S.hp=Math.min(S.hp,maxHp());sys(`Difficulty is now ${DIFF[v].name}.`);note(`The player changed the difficulty to ${DIFF[v].name}.`);persist();renderAll()}break;
     case 'brain':S.brain=v;persist();renderAll();break;

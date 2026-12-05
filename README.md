@@ -60,7 +60,7 @@ Passive traits are always on, with no action needed. They live in their own **Pa
 
 Equipment lives in the **Gear** section of the character sheet, separate from ordinary inventory items. There are four kinds: **weapons**, **armor**, **tools** and **trinkets** (keepsakes, charms, lucky coins).
 
-- **Getting gear:** list starting gear in setup, one per line, with a colon for a description (`Grandfather's revolver: it has never jammed`). It starts at your level. The Game Master hands out new gear as you find, loot or earn it, a little below your level. Tap **⚔** on any inventory item to turn it into gear (the kind is guessed from its name, and you can change it).
+- **Getting gear:** list starting gear in setup, one per line, with a colon for a description (`Grandfather's revolver: it has never jammed`). It starts at your level. The Game Master hands out new gear as you find, loot or earn it, a little below your level. To turn an inventory item into gear, tap it and choose **Make it gear ⚔** (the kind is guessed from its name, and you can change it).
 - **It levels up with you.** Equipped gear earns XP whenever you do. Gear you actually use in the story earns double, plus a little extra even on turns with no XP. Gear can never pass your level. When it's full, it waits and levels up the moment you do, so your favorite sword keeps pace with you.
 - **Rarity and bonus:** Common (levels 1–4, +1), Uncommon (5–9, +2), Rare (10–14, +3), Epic (15–19, +4), Legendary (20–24, +5) and Mythic (25–30, +6).
   - When gear helps a roll, its bonus is added and shown in the roll's math (`+3 Saltfang`).
@@ -70,6 +70,23 @@ Equipment lives in the **Gear** section of the character sheet, separate from or
 - **Equip up to 6 pieces.** The rest ride in your pack and only grow when you use them. Tap **Equip** or **Unequip** on a card.
 - **Edit anything:** tap **Edit** to change a piece's name, description, kind or level, remove a perk (it earns a new one next turn), or remove the piece (tap twice). The Game Master is told about every change. Tap a gear name to start typing "I use my [gear] to…".
 - Lost, broken, stolen or sold gear disappears from the list. A description you write yourself is never overwritten.
+
+## What you carry vs. what you left behind
+
+Your **Inventory** only lists what's actually on you. Things you leave somewhere move to **Stored elsewhere**, grouped by place. They're still yours, but you can't use them until you go back for them.
+
+- **It happens automatically.** When your character sets something up and walks away (a tarp over your base, a pitched tent, a trap), puts something down, stores it at a base, in a vehicle or on a ship, hides it, lends it out, or leaves an area without it, the Game Master moves it to storage. Big or fixed things (a camp, a cart, a boat) always stay behind. Things you wear or keep in your pockets or pack go with you.
+- **Every time you change places**, the Game Master is reminded to check whether you left anything behind where you just were.
+- **Stored things can't be used.** Try to use your tarp while you're miles from base and it won't be there; stored gear gives no bonus, earns no XP and can't be equipped. Stored things can also be stolen or ruined while you're away.
+- **Getting it back:** go back to that place in the story and pick it up, or have someone bring it to you. When you're there, the place shows **You are here**.
+- **Fix it yourself:** tap any item.
+  - Carried items: **Leave it at [your location]**, **Make it gear ⚔** or **Remove**.
+  - Stored items: **Take it** when you're there. From anywhere else: **Go back for it** (writes "I go back to Base camp to get my Tarp" for you), or **It's on me** if the Game Master got it wrong.
+  - Gear cards: **Leave here**, then **Take it**, **Go back for it** or **It's on me** once it's stored.
+
+  The Game Master is told about every change.
+- **Older adventures:** the first time you play an existing adventure after this update, the Game Master looks back through the story once and moves anything you've left behind (like a tarp at your old base) into storage.
+- Offline, the basic Game Master stores an item when you say you leave, drop or stash it, and gives it back when you grab or take it while you're in the same place.
 
 ## Enemies that level up and adapt
 
